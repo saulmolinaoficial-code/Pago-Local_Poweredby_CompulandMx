@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PagoLocal • Powered by CompulandMx — Suite 4 Apps</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700;800&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Montserrat:wght@500;700;800;900&family=Nunito:wght@500;700;800;900&family=Oswald:wght@500;700&family=Playfair+Display:wght@600;700;800&family=Poppins:wght@400;600;700;800&family=Raleway:wght@500;700;800&family=Rubik:wght@500;700;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --studio-navy: #07192f;
+      --studio-blue: #0284c7;
+      --studio-emerald: #16a34a;
+      --studio-surface: rgba(255, 255, 255, 0.95);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 12% 10%, rgba(2, 132, 199, 0.16), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(22, 163, 74, 0.16), transparent 38%),
+        linear-gradient(180deg, #eef4fb 0%, #f8fafc 48%, #eef6f1 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .studio-header {
+      background: linear-gradient(135deg, #061528 0%, #0b2a52 52%, #09392c 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 34px -14px rgba(6, 21, 40, 0.48);
+    }
+
+    .studio-card {
+      background: var(--studio-surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 16px 34px -18px rgba(15, 23, 42, 0.22);
+    }
+
+    .dept-tab {
+      transition: all 0.2s ease;
+    }
+
+    .dept-tab.is-active {
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #16a34a 100%);
+      color: #ffffff;
+      box-shadow: 0 8px 20px -8px rgba(2, 132, 199, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .theme-swatch {
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .theme-swatch:hover {
+      transform: translateY(-2px);
+    }
+
+    .theme-swatch.is-selected {
+      outline: 2.5px solid #0284c7;
+      outline-offset: 2px;
+    }
+
+    @keyframes toastSlideIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .toast-enter {
+      animation: toastSlideIn 0.22s ease-out;
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      #print-ticket-modal:not(.hidden) {
+        position: static !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-slate-900">
+  <!-- Contenedor principal montado dinámicamente -->
+  <div id="app"></div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-3 sm:px-0"></div>
+
+  <!-- Modal Escáner QR / Códigos de Barras -->
+  <div id="scanner-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span id="scanner-mode-badge" class="text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">Modo: Almacén</span>
+          <h3 class="text-lg font-black text-slate-900 mt-1">Escáner de Código QR y Barras</h3>
+        </div>
+        <button type="button" onclick="closeBarcodeScanner()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div id="qr-reader-box" class="w-full min-h-[240px] rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-300 text-xs p-3 text-center">
+        Iniciando cámara...
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="switchScannerCamera()" class="flex-1 min-w-[140px] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold">
+          🔄 Cambiar Cámara
+        </button>
+        <label class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-extrabold text-center cursor-pointer">
+          🖼️ Escanear Foto / Archivo
+          <input type="file" accept="image/*" class="hidden" onchange="scanImageFile(event)" />
+        </label>
+      </div>
+
+      <form onsubmit="handleManualBarcodeSubmit(event)" class="flex gap-2">
+        <input id="manual-barcode-input" type="text" placeholder="Escribe o dispara lector USB (EAN, QR, SKU)..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+          Aplicar
+        </button>
+      </form>
+      <p id="scanner-status-msg" class="text-xs text-slate-500">Apunta la cámara al código de barras o QR, o sube una imagen.</p>
+    </div>
+  </div>
+
+  <!-- Modal Etiqueta QR de Artículo -->
+  <div id="item-qr-modal" class="hidden fixed inset-0 z-[80] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 text-center space-y-3">
+      <h3 id="item-qr-title" class="text-base font-black text-slate-900">Código del Artículo</h3>
+      <p id="item-qr-code-text" class="text-xs font-mono text-slate-500 bg-slate-100 py-1 px-2.5 rounded-lg inline-block"></p>
+      <div class="flex justify-center py-2">
+        <div id="item-qr-canvas" class="p-3 bg-white rounded-2xl border border-slate-200"></div>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="window.print()" class="flex-1 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">🖨️ Imprimir</button>
+        <button type="button" onclick="document.getElementById('item-qr-modal').classList.add('hidden')" class="flex-1 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ticket Imprimible / Vista -->
+  <div id="print-ticket-modal" class="hidden fixed inset-0 z-[85] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div id="ticket-printable-content" class="text-slate-900 text-xs space-y-2 border border-dashed border-slate-300 p-4 rounded-2xl bg-slate-50/60"></div>
+      <div class="flex gap-2 no-print">
+        <button type="button" onclick="window.print()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">🖨️ Imprimir Ticket</button>
+        <button type="button" onclick="closeTicketModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN, CATÁLOGOS Y ESTADO CENTRAL (4 APPS CONECTADAS)
+    // =========================================================================
+    const STORAGE_KEYS = {
+      state: 'pagolocal_studio_state_v1',
+      clients: 'pagolocal_studio_clients_v1',
+      contracts: 'pagolocal_studio_contracts_v1',
+      inventory: 'pagolocal_studio_inventory_v1',
+      customers: 'pagolocal_studio_customers_v1',
+      sales: 'pagolocal_studio_sales_v1',
+      sellers: 'pagolocal_studio_sellers_v1',
+      pin: 'pagolocal_studio_pin_v1'
+    };
+
+    const MX_BANKS = [
+      { nombre: 'BBVA México', color: '#004481', tipo: 'Transferencia / Tarjeta' },
+      { nombre: 'Banorte', color: '#EB0029', tipo: 'Transferencia / CLABE' },
+      { nombre: 'Citibanamex', color: '#0056A4', tipo: 'Transferencia / Tarjeta' },
+      { nombre: 'Santander México', color: '#EC0000', tipo: 'Transferencia / CLABE' },
+      { nombre: 'HSBC México', color: '#DB0011', tipo: 'Transferencia / Tarjeta' },
+      { nombre: 'Scotiabank', color: '#EC111A', tipo: 'Transferencia / CLABE' },
+      { nombre: 'Banco Azteca', color: '#006A4E', tipo: 'Transferencia / Guardadito' },
+      { nombre: 'Nu México', color: '#8A05BE', tipo: 'Cuenta Nu / CLABE' },
+      { nombre: 'Mercado Pago', color: '#009EE3', tipo: 'Link / CVU / QR' },
+      { nombre: 'Spin by OXXO', color: '#7A1C7E', tipo: 'Transferencia / Tarjeta' },
+      { nombre: 'Inbursa', color: '#003882', tipo: 'Transferencia / CLABE' },
+      { nombre: 'BanCoppel', color: '#005CA9', tipo: 'Transferencia / Tarjeta' },
+      { nombre: 'Hey Banco', color: '#111827', tipo: 'Transferencia / CLABE' },
+      { nombre: 'Ualá México', color: '#E11D48', tipo: 'Transferencia / CLABE' },
+      { nombre: 'Plata Card', color: '#EA580C', tipo: 'Tarjeta / Pago' }
+    ];
+
+    const THEMES = [
+      { id: 'compuland-pro', name: 'Compuland Azul/Verde', primary: '#0052A5', accent: '#16A34A', card: '#FFFFFF', text: '#0F172A' },
+      { id: 'ocean-cobalt', name: 'Océano Cobalto', primary: '#0369A1', accent: '#06B6D4', card: '#FFFFFF', text: '#0F172A' },
+      { id: 'emerald-mint', name: 'Esmeralda Fresca', primary: '#047857', accent: '#10B981', card: '#FFFFFF', text: '#064E3B' },
+      { id: 'royal-violet', name: 'Violeta Real', primary: '#5B21B6', accent: '#A855F7', card: '#FFFFFF', text: '#1E1B4B' },
+      { id: 'crimson-rose', name: 'Carmesí Ejecutivo', primary: '#BE123C', accent: '#F43F5E', card: '#FFFFFF', text: '#1F1216' },
+      { id: 'amber-sunset', name: 'Ámbar Atardecer', primary: '#B45309', accent: '#F59E0B', card: '#FFFFFF', text: '#291D09' },
+      { id: 'obsidian-gold', name: 'Obsidiana Dorado', primary: '#111827', accent: '#D97706', card: '#1E293B', text: '#F8FAFC' },
+      { id: 'cyber-neon', name: 'Cyber Neón', primary: '#0F172A', accent: '#22C55E', card: '#1E293B', text: '#F1F5F9' },
+      { id: 'teal-lagoon', name: 'Laguna Turquesa', primary: '#0F766E', accent: '#14B8A6', card: '#FFFFFF', text: '#042F2E' },
+      { id: 'indigo-pulse', name: 'Índigo Pulso', primary: '#3730A3', accent: '#6366F1', card: '#FFFFFF', text: '#1E1B4B' },
+      { id: 'mocha-latte', name: 'Moka Espresso', primary: '#451A03', accent: '#92400E', card: '#FFFBEB', text: '#271206' },
+      { id: 'slate-minimal', name: 'Pizarra Minimal', primary: '#334155', accent: '#0284C7', card: '#FFFFFF', text: '#0F172A' },
+      { id: 'lime-sport', name: 'Lima Deportivo', primary: '#3F6212', accent: '#84CC16', card: '#FFFFFF', text: '#1A2E05' },
+      { id: 'magenta-pop', name: 'Magenta Pop', primary: '#9D174D', accent: '#EC4899', card: '#FFFFFF', text: '#310A1D' },
+      { id: 'midnight-sky', name: 'Medianoche Cielo', primary: '#0C4A6E', accent: '#38BDF8', card: '#F8FAFC', text: '#0F172A' },
+      { id: 'forest-pine', name: 'Bosque Pino', primary: '#14532D', accent: '#4ADE80', card: '#FFFFFF', text: '#052E16' },
+      { id: 'terracotta-warm', name: 'Terracota Cálido', primary: '#9A3412', accent: '#FB923C', card: '#FFF7ED', text: '#2A1006' },
+      { id: 'plum-berry', name: 'Ciruela Berry', primary: '#701A75', accent: '#E879F9', card: '#FFFFFF', text: '#29082B' },
+      { id: 'steel-blue', name: 'Acero Azul', primary: '#1E3A8A', accent: '#3B82F6', card: '#FFFFFF', text: '#0F172A' },
+      { id: 'coral-reef', name: 'Arrecife Coral', primary: '#C2410C', accent: '#F97316', card: '#FFFFFF', text: '#1F130D' },
+      { id: 'mint-carbon', name: 'Carbón Menta', primary: '#090D16', accent: '#10B981', card: '#111827', text: '#F9FAFB' },
+      { id: 'sapphire-ice', name: 'Zafiro Hielo', primary: '#1D4ED8', accent: '#60A5FA', card: '#F0F9FF', text: '#0F172A' },
+      { id: 'bronze-classic', name: 'Bronce Clásico', primary: '#78350F', accent: '#D97706', card: '#FFFFFF', text: '#1C1917' },
+      { id: 'aurora-mix', name: 'Aurora Mix', primary: '#047857', accent: '#2563EB', card: '#FFFFFF', text: '#0F172A' }
+    ];
+
+    const FONTS = [
+      'Inter', 'Poppins', 'Montserrat', 'DM Sans', 'Plus Jakarta Sans',
+      'Space Grotesk', 'Nunito', 'Rubik', 'Raleway', 'Playfair Display',
+      'Oswald', 'Bebas Neue', 'JetBrains Mono'
+    ];
+
+    const PACKAGE_PRICES = {
+      base: 299,
+      clientCrmWarehouse: 250,
+      posCorte: 350,
+      fullSuite: 500
+    };
+
+    function addDaysISO(days = 30) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(days || 30));
+      return d.toISOString().slice(0, 10);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function toast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      if (!box) return;
+      const colors = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        error: 'bg-rose-900 text-rose-50 border-rose-700',
+        warn: 'bg-amber-900 text-amber-50 border-amber-700',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto border rounded-2xl px-4 py-3 text-xs font-bold shadow-xl flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // ESTADO INICIAL Y PERSISTENCIA LOCAL
+    // =========================================================================
+    function getDefaultState() {
+      return {
+        activeDept: 'ceo', // 'ceo' | 'seller' | 'client' | 'pos'
+        ceoSubTab: 'design', // 'design' | 'rent' | 'cloud'
+        previewMode: 'mobile', // 'mobile' | 'desktop'
+        slug: 'compuland-demo',
+        negocio: 'CompulandMx Sucursal Centro',
+        giro: 'Soluciones Digitales, Cómputo y Cobros QR',
+        ubicacion: 'Iztapalapa, CDMX • Lun-Sáb 9:00 a 19:00',
+        whatsapp: '5215512345678',
+        urlQr: 'https://pagolocal.compulandmx.app/compuland-demo',
+        themeId: 'compuland-pro',
+        font: 'Poppins',
+        layout: 'card', // 'card' | 'hero' | 'bento'
+        headerStyle: 'gradient', // 'gradient' | 'solid' | 'glass'
+        buttonStyle: 'solid', // 'solid' | 'outline' | 'soft'
+        textAlign: 'left', // 'left' | 'center'
+        radius: 24,
+        shadow: 'medium', // 'soft' | 'medium' | 'deep' | 'glow'
+        logoShape: 'rounded', // 'rounded' | 'circle' | 'wide'
+        logoUrl: '',
+        bgUrl: '',
+        bgOpacity: 45,
+        bgBlur: 0,
+        verified: true,
+        showQrInCard: true,
+        rentStatus: 'active', // 'active' | 'expiring' | 'suspended'
+        rentExpiry: addDaysISO(28),
+        sheetsCsvUrl: '',
+        banks: [
+          { banco: 'BBVA México', tipo: 'Transferencia / CLABE', titular: 'CompulandMx Oficial', cuenta: '0123 4567 8901 2345', clabe: '012180015678901234' },
+          { nombre: 'Mercado Pago', tipo: 'Link / CVU', titular: 'CompulandMx Cobros', cuenta: '710969000012345678', clabe: '' }
+        ],
+        banners: [
+          {
+            id: 'ban-1',
+            titulo: '🔥 Paquete PagoLocal + Caja POS',
+            texto: 'Activa tu tarjeta QR con control de almacén, tickets y corte de caja.',
+            imgUrl: '',
+            badge: 'PROMO'
+          }
+        ],
+        tabs: [
+          {
+            id: 'tab-1',
+            titulo: '💬 WhatsApp y Soporte Directo',
+            contenido: 'Envía tu comprobante de pago por WhatsApp o solicita tu paquete adicional PagoLocal.'
+          },
+          {
+            id: 'tab-2',
+            titulo: '📍 Horarios y Ubicación',
+            contenido: 'Atención presencial y remota en CDMX. Facturación y soporte técnico CompulandMx.'
+          }
+        ]
+      };
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        toast('Almacenamiento lleno: reduce el tamaño de las imágenes o respalda en .JSON', 'warn');
+      }
+    }
+
+    let state = { ...getDefaultState(), ...loadJSON(STORAGE_KEYS.state, {}) };
+
+    let clients = loadJSON(STORAGE_KEYS.clients, [
+      {
+        id: 'cli-1',
+        slug: 'compuland-demo',
+        negocio: 'CompulandMx Sucursal Centro',
+        contacto: 'Carlos Mendoza',
+        telefono: '5215512345678',
+        paquete: 'Suite Completa (POS + CRM + Corte)',
+        rentaMensual: 500,
+        status: 'active',
+        vence: addDaysISO(28)
+      },
+      {
+        id: 'cli-2',
+        slug: 'cafe-la-esquina',
+        negocio: 'Café La Esquina',
+        contacto: 'Valeria Ruiz',
+        telefono: '5215598765432',
+        paquete: 'Caja POS + Corte de Ventas',
+        rentaMensual: 350,
+        status: 'expiring',
+        vence: addDaysISO(4)
+      }
+    ]);
+
+    let contracts = loadJSON(STORAGE_KEYS.contracts, [
+      {
+        folio: 'CTR-1001',
+        fecha: new Date().toISOString().slice(0, 10),
+        vendedor: 'Ana Torres',
+        cliente: 'CompulandMx Sucursal Centro',
+        paquete: 'Suite Completa',
+        monto: 500,
+        comision: 150
+      }
+    ]);
+
+    let sellers = loadJSON(STORAGE_KEYS.sellers, [
+      { id: 'sel-1', nombre: 'Ana Torres', zona: 'CDMX Oriente', comisionPct: 30, ventasMes: 4 },
+      { id: 'sel-2', nombre: 'Luis Herrera', zona: 'Estado de México', comisionPct: 25, ventasMes: 2 }
+    ]);
+
+    let inventory = loadJSON(STORAGE_KEYS.inventory, [
+      { id: 'prd-1', codigo: '750100110011', nombre: 'Cable USB-C Carga Rápida 60W', tipo: 'producto', precio: 145, costo: 85, stock: 18, minStock: 5, disponible: true, imgUrl: '' },
+      { id: 'prd-2', codigo: '750100110028', nombre: 'Mouse Inalámbrico Silencioso', tipo: 'producto', precio: 220, costo: 130, stock: 4, minStock: 5, disponible: true, imgUrl: '' },
+      { id: 'prd-3', codigo: 'SRV-SOPORTE', nombre: 'Mantenimiento y Diagnóstico PC', tipo: 'servicio', precio: 350, costo: 100, stock: 99, minStock: 1, disponible: true, imgUrl: '' },
+      { id: 'prd-4', codigo: 'SRV-QR-SETUP', nombre: 'Alta y Diseño Tarjeta PagoLocal QR', tipo: 'servicio', precio: 299, costo: 60, stock: 99, minStock: 1, disponible: true, imgUrl: '' }
+    ]);
+
+    let customers = loadJSON(STORAGE_KEYS.customers, [
+      { id: 'cst-1', nombre: 'Mostrador General', telefono: '', puntos: 0, comprasTotal: 0 },
+      { id: 'cst-2', nombre: 'Taller TecnoSur', telefono: '5544332211', puntos: 120, comprasTotal: 2450 }
+    ]);
+
+    let sales = loadJSON(STORAGE_KEYS.sales, []);
+    let cart = [];
+    let activePin = loadJSON(STORAGE_KEYS.pin, null);
+    let isLocked = Boolean(activePin);
+    let posSearch = '';
+    let posPromoCode = '';
+    let posPromoAmount = 0;
+
+    function persistAll() {
+      saveJSON(STORAGE_KEYS.state, state);
+      saveJSON(STORAGE_KEYS.clients, clients);
+      saveJSON(STORAGE_KEYS.contracts, contracts);
+      saveJSON(STORAGE_KEYS.sellers, sellers);
+      saveJSON(STORAGE_KEYS.inventory, inventory);
+      saveJSON(STORAGE_KEYS.customers, customers);
+      saveJSON(STORAGE_KEYS.sales, sales);
+    }
+
+    // =========================================================================
+    // UTILIDAD DE CARGA Y COMPRESIÓN DE IMÁGENES (LOGO / FONDO / PROMOS / ITEMS)
+    // =========================================================================
+    function compressImageFile(file, maxWidth = 900, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        if (!file) return reject(new Error('No se seleccionó archivo'));
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleDesignImageUpload(event, targetField) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const maxW = targetField === 'bgUrl' ? 1100 : 600;
+        const dataUrl = await compressImageFile(file, maxW, 0.76);
+        state[targetField] = dataUrl;
+        persistAll();
+        renderApp();
+        toast('Imagen cargada y aplicada al diseño', 'success');
+      } catch (e) {
+        toast('No se pudo procesar la imagen', 'error');
+      }
+      event.target.value = '';
+    }
+
+    async function handleBannerImageUpload(event, idx) {
+      const file = event.target.files?.[0];
+      if (!file || !state.banners[idx]) return;
+      try {
+        const dataUrl = await compressImageFile(file, 720, 0.75);
+        state.banners[idx].imgUrl = dataUrl;
+        persistAll();
+        renderApp();
+        toast('Imagen promocional cargada', 'success');
+      } catch (e) {
+        toast('Error al cargar imagen de banner', 'error');
+      }
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // NAVEGACIÓN Y BLOQUEO OPCIONAL POR PIN
+    // =========================================================================
+    function setDept(dept) {
+      state.activeDept = dept;
+      persistAll();
+      renderApp();
+    }
+
+    function setCeoSubTab(tab) {
+      state.ceoSubTab = tab;
+      persistAll();
+      renderApp();
+    }
+
+    function configurePin() {
+      if (activePin) {
+        activePin = null;
+        isLocked = false;
+        saveJSON(STORAGE_KEYS.pin, null);
+        renderApp();
+        toast('PIN local desactivado', 'info');
+        return;
+      }
+      const nextPin = prompt('Ingresa un PIN de 4 a 6 dígitos para bloquear tu panel:');
+      if (!nextPin || !/^\d{4,6}$/.test(nextPin.trim())) {
+        toast('Ingresa entre 4 y 6 números', 'warn');
+        return;
+      }
+      activePin = nextPin.trim();
+      isLocked = false;
+      saveJSON(STORAGE_KEYS.pin, activePin);
+      toast('PIN configurado. Usa "Bloquear" cuando quieras proteger la pantalla.', 'success');
+      renderApp();
+    }
+
+    function lockScreen() {
+      if (!activePin) {
+        configurePin();
+        return;
+      }
+      isLocked = true;
+      renderApp();
+    }
+
+    function unlockScreen(e) {
+      e.preventDefault();
+      const input = document.getElementById('unlock-pin-input');
+      if (input && input.value.trim() === activePin) {
+        isLocked = false;
+        renderApp();
+        toast('Panel desbloqueado', 'success');
+      } else {
+        toast('PIN incorrecto', 'error');
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 1: DISEÑO WEB PRO, LOGO, BANCOS MX, BANNERS, PESTAÑAS Y RENTA
+    // =========================================================================
+    function applyRandomStyle() {
+      const th = THEMES[Math.floor(Math.random() * THEMES.length)];
+      const fn = FONTS[Math.floor(Math.random() * FONTS.length)];
+      const layouts = ['card', 'hero', 'bento'];
+      const shadows = ['soft', 'medium', 'deep', 'glow'];
+      const headers = ['gradient', 'solid', 'glass'];
+      const buttons = ['solid', 'outline', 'soft'];
+
+      state.themeId = th.id;
+      state.font = fn;
+      state.layout = layouts[Math.floor(Math.random() * layouts.length)];
+      state.shadow = shadows[Math.floor(Math.random() * shadows.length)];
+      state.headerStyle = headers[Math.floor(Math.random() * headers.length)];
+      state.buttonStyle = buttons[Math.floor(Math.random() * buttons.length)];
+      state.radius = 14 + Math.floor(Math.random() * 22);
+      persistAll();
+      renderApp();
+      toast(`Estilo aplicado: ${th.name} • ${fn}`, 'success');
+    }
+
+    function addMxBankPreset(bankName) {
+      const preset = MX_BANKS.find(b => b.nombre === bankName) || { nombre: bankName, tipo: 'Transferencia' };
+      state.banks.push({
+        banco: preset.nombre,
+        tipo: preset.tipo,
+        titular: state.negocio || 'Titular',
+        cuenta: '',
+        clabe: ''
+      });
+      persistAll();
+      renderApp();
+      toast(`${preset.nombre} agregado`, 'success');
+    }
+
+    function updateBankField(idx, field, val) {
+      if (!state.banks[idx]) return;
+      state.banks[idx][field] = val;
+      saveJSON(STORAGE_KEYS.state, state);
+      renderLiveCardPreview();
+    }
+
+    function removeBankRow(idx) {
+      state.banks.splice(idx, 1);
+      persistAll();
+      renderApp();
+    }
+
+    function addBannerRow() {
+      state.banners.push({
+        id: 'ban-' + Date.now(),
+        titulo: 'Promoción Especial',
+        texto: 'Pregunta por nuestras ofertas y meses disponibles.',
+        imgUrl: '',
+        badge: 'NUEVO'
+      });
+      persistAll();
+      renderApp();
+    }
+
+    function updateBannerField(idx, field, val) {
+      if (!state.banners[idx]) return;
+      state.banners[idx][field] = val;
+      saveJSON(STORAGE_KEYS.state, state);
+      renderLiveCardPreview();
+    }
+
+    function removeBannerRow(idx) {
+      state.banners.splice(idx, 1);
+      persistAll();
+      renderApp();
+    }
+
+    function addTabRow() {
+      state.tabs.push({
+        id: 'tab-' + Date.now(),
+        titulo: '📌 Nueva Sección Desplegable',
+        contenido: 'Información adicional, políticas o enlaces de interés.'
+      });
+      persistAll();
+      renderApp();
+    }
+
+    function updateTabField(idx, field, val) {
+      if (!state.tabs[idx]) return;
+      state.tabs[idx][field] = val;
+      saveJSON(STORAGE_KEYS.state, state);
+      renderLiveCardPreview();
+    }
+
+    function removeTabRow(idx) {
+      state.tabs.splice(idx, 1);
+      persistAll();
+      renderApp();
+    }
+
+    function addClientFromCeo(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const negocio = (fd.get('negocio') || '').trim();
+      if (!negocio) return;
+      const slug = (fd.get('slug') || negocio).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const paquete = fd.get('paquete') || 'Tarjeta QR Base';
+      const rentaMensual = Number(fd.get('rentaMensual') || 299);
+      const dias = Number(fd.get('dias') || 30);
+
+      const client = {
+        id: 'cli-' + Date.now(),
+        slug: slug || 'cliente-' + Date.now().toString().slice(-4),
+        negocio,
+        contacto: (fd.get('contacto') || '').trim(),
+        telefono: (fd.get('telefono') || '').trim(),
+        paquete,
+        rentaMensual,
+        status: 'active',
+        vence: addDaysISO(dias)
+      };
+
+      clients.unshift(client);
+      state.slug = client.slug;
+      state.negocio = client.negocio;
+      state.urlQr = `https://pagolocal.compulandmx.app/${client.slug}`;
+      state.rentStatus = client.status;
+      state.rentExpiry = client.vence;
+      persistAll();
+      renderApp();
+      toast(`Cliente "${negocio}" agregado y cargado`, 'success');
+    }
+
+    function loadClientIntoEditor(clientId) {
+      const c = clients.find(item => item.id === clientId);
+      if (!c) return;
+      state.slug = c.slug;
+      state.negocio = c.negocio;
+      state.whatsapp = c.telefono || state.whatsapp;
+      state.urlQr = `https://pagolocal.compulandmx.app/${c.slug}`;
+      state.rentStatus = c.status;
+      state.rentExpiry = c.vence;
+      persistAll();
+      renderApp();
+      toast(`Cargado: ${c.negocio}`, 'info');
+    }
+
+    function toggleClientStatus(clientId) {
+      const c = clients.find(item => item.id === clientId);
+      if (!c) return;
+      const order = ['active', 'expiring', 'suspended'];
+      c.status = order[(order.indexOf(c.status) + 1) % order.length];
+      if (state.slug === c.slug) state.rentStatus = c.status;
+      persistAll();
+      renderApp();
+      toast(`Estado de ${c.negocio}: ${c.status}`, 'info');
+    }
+
+    function renewClientRent(clientId, days = 30) {
+      const c = clients.find(item => item.id === clientId);
+      if (!c) return;
+      c.status = 'active';
+      c.vence = addDaysISO(days);
+      if (state.slug === c.slug) {
+        state.rentStatus = 'active';
+        state.rentExpiry = c.vence;
+      }
+      persistAll();
+      renderApp();
+      toast(`Renta renovada +${days} días para ${c.negocio}`, 'success');
+    }
+
+    async function syncRentFromSheets() {
+      if (!state.sheetsCsvUrl) {
+        toast('Ingresa primero la URL CSV de Google Sheets', 'warn');
+        return;
+      }
+      try {
+        const res = await fetch(state.sheetsCsvUrl);
+        const csv = await res.text();
+        const rows = csv.split(/\r?\n/).map(r => r.split(',').map(cell => cell.replace(/^"|"$/g, '').trim()));
+        let updated = 0;
+        rows.forEach(cols => {
+          const slugCol = (cols[0] || '').toLowerCase();
+          const statusCol = (cols[1] || '').toLowerCase();
+          const venceCol = cols[2] || '';
+          if (!slugCol) return;
+          const match = clients.find(c => c.slug.toLowerCase() === slugCol);
+          if (match) {
+            if (['active', 'expiring', 'suspended'].includes(statusCol)) match.status = statusCol;
+            if (venceCol) match.vence = venceCol;
+            if (state.slug === match.slug) {
+              state.rentStatus = match.status;
+              state.rentExpiry = match.vence;
+            }
+            updated++;
+          }
+        });
+        persistAll();
+        renderApp();
+        toast(`Sincronización completa: ${updated} cliente(s) actualizados`, 'success');
+      } catch (e) {
+        toast('No se pudo leer el CSV (verifica que sea público)', 'error');
+      }
+    }
+
+    // =========================================================================
+    // DESCARGA DE MINI WEB HTML DEL CLIENTE & APP POS INDEPENDIENTE
+    // =========================================================================
+    function downloadClientMiniWebHtml() {
+  const th = THEMES.find(t => t.id === state.themeId) || THEMES[0];
+  const suspended = state.rentStatus === 'suspended';
+  const banksJson = JSON.stringify(state.banks || []).replace(/<\//g, '<\\/');
+  const bannersJson = JSON.stringify(state.banners || []).replace(/<\//g, '<\\/');
+  const tabsJson = JSON.stringify(state.tabs || []).replace(/<\//g, '<\\/');
+
+  const htmlDoc = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(state.negocio)} • PagoLocal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(state.font)}:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body style="font-family:'${escapeHtml(state.font)}',sans-serif;background:linear-gradient(160deg,${th.primary},${th.accent});min-height:100vh" class="p-4 flex items-center justify-center">
+  <div id="card-root" style="background:${th.card};color:${th.text};border-radius:${Number(state.radius || 24)}px" class="max-w-md w-full overflow-hidden shadow-2xl"></div>
+  <script>
+    const SUSPENDED = ${suspended};
+    const CONFIG = {
+      negocio: ${JSON.stringify(state.negocio).replace(/<\//g, '<\\/')},
+      giro: ${JSON.stringify(state.giro).replace(/<\//g, '<\\/')},
+      ubicacion: ${JSON.stringify(state.ubicacion).replace(/<\//g, '<\\/')},
+      whatsapp: ${JSON.stringify(state.whatsapp).replace(/<\//g, '<\\/')},
+      urlQr: ${JSON.stringify(state.urlQr).replace(/<\//g, '<\\/')},
+      logoUrl: ${JSON.stringify(state.logoUrl).replace(/<\//g, '<\\/')},
+      verified: ${Boolean(state.verified)},
+      showQrInCard: ${Boolean(state.showQrInCard)},
+      primary: ${JSON.stringify(th.primary)},
+      accent: ${JSON.stringify(th.accent)},
+      banks: ${banksJson},
+      banners: ${bannersJson},
+      tabs: ${tabsJson}
+    };
+    const root = document.getElementById('card-root');
+    if (SUSPENDED) {
+      root.innerHTML = '<div class="p-8 text-center space-y-2"><div class="text-3xl">⏸️</div><h1 class="font-black text-lg">' + CONFIG.negocio + '</h1><p class="text-sm opacity-75">Servicio en pausa temporal por renovación. Contacta a soporte.</p><p class="text-xs opacity-60 pt-2">PagoLocal • Powered by CompulandMx</p></div>';
+    } else {
+      const logoHtml = CONFIG.logoUrl
+        ? '<img src="' + CONFIG.logoUrl + '" class="w-14 h-14 rounded-2xl object-cover bg-white shrink-0" />'
+        : '<div style="background:' + CONFIG.accent + '" class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg shrink-0">' + CONFIG.negocio.slice(0,2).toUpperCase() + '</div>';
+      const bannersHtml = CONFIG.banners.map(b => '<div style="background:' + CONFIG.accent + '18" class="p-3 rounded-2xl border border-black/10 space-y-1">' + (b.imgUrl ? '<img src="' + b.imgUrl + '" class="w-full h-28 object-cover rounded-xl mb-1" />' : '') + '<div class="font-extrabold text-xs">' + (b.titulo||'') + '</div><div class="text-xs opacity-80">' + (b.texto||'') + '</div></div>').join('');
+      const banksHtml = CONFIG.banks.map(bk => {
+        const copyVal = (bk.clabe || bk.cuenta || '').replace(/'/g, '');
+        return '<div class="p-3 rounded-2xl border border-black/10 flex items-center justify-between gap-2 text-xs"><div><div class="font-extrabold" style="color:' + CONFIG.primary + '">' + (bk.banco||'') + '</div><div class="opacity-75">' + (bk.titular||'') + '</div><div class="font-mono text-[11px] mt-0.5">' + (bk.cuenta || bk.clabe || '') + '</div></div><button type="button" data-copy="' + copyVal + '" onclick="navigator.clipboard && navigator.clipboard.writeText(this.dataset.copy)" class="px-3 py-1.5 rounded-xl text-white font-bold text-[11px]" style="background:' + CONFIG.primary + '">Copiar</button></div>';
+      }).join('');
+      const tabsHtml = CONFIG.tabs.map(tb => '<details class="rounded-2xl border border-black/10 text-xs"><summary class="px-3 py-2 font-bold cursor-pointer">' + (tb.titulo||'') + '</summary><div class="px-3 pb-2.5 opacity-80">' + (tb.contenido||'') + '</div></details>').join('');
+      root.innerHTML = '<div style="background:linear-gradient(135deg,' + CONFIG.primary + ',' + CONFIG.accent + ')" class="p-5 text-white flex items-center gap-3">' + logoHtml + '<div><div class="font-black text-base">' + CONFIG.negocio + ' ' + (CONFIG.verified ? '✓' : '') + '</div><div class="text-xs opacity-90">' + CONFIG.giro + '</div><div class="text-[11px] opacity-80">' + CONFIG.ubicacion + '</div></div></div><div class="p-4 space-y-3">' + bannersHtml + '<div class="space-y-2">' + banksHtml + '</div>' + tabsHtml + (CONFIG.showQrInCard && CONFIG.urlQr ? '<div class="flex flex-col items-center pt-2"><div id="qr-out" class="p-2 bg-white rounded-xl border"></div><span class="text-[10px] opacity-60 mt-1">' + CONFIG.urlQr + '</span></div>' : '') + '<div class="text-center text-[10px] opacity-60 pt-2 border-t border-black/10 font-bold">PagoLocal • Powered by CompulandMx</div></div>';
+      if (CONFIG.showQrInCard && CONFIG.urlQr && window.QRCode) {
+        new QRCode(document.getElementById('qr-out'), { text: CONFIG.urlQr, width: 128, height: 128 });
+      }
+    }
+  </script>
+</body>
+</html>`;
+
+  triggerDownload(`${state.slug || 'tarjeta'}-pagolocal.html`, htmlDoc, 'text/html');
+  toast('Mini web HTML del cliente descargada', 'success');
+}
+    };
+    const root = document.getElementById('card-root');
+    if (SUSPENDED) {
+      root.innerHTML = '<div class="p-8 text-center space-y-2"><div class="text-3xl">⏸️</div><h1 class="font-black text-lg">' + CONFIG.negocio + '</h1><p class="text-sm opacity-75">Servicio en pausa temporal por renovación. Contacta a soporte.</p><p class="text-xs opacity-60 pt-2">PagoLocal • Powered by CompulandMx</p></div>';
+    } else {
+      const logoHtml = CONFIG.logoUrl
+        ? '<img src="' + CONFIG.logoUrl + '" class="w-14 h-14 rounded-2xl object-cover bg-white shrink-0" />'
+        : '<div style="background:' + CONFIG.accent + '" class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg shrink-0">' + CONFIG.negocio.slice(0,2).toUpperCase() + '</div>';
+      const bannersHtml = CONFIG.banners.map(b => '<div style="background:' + CONFIG.accent + '18" class="p-3 rounded-2xl border border-black/10 space-y-1">' + (b.imgUrl ? '<img src="' + b.imgUrl + '" class="w-full h-28 object-cover rounded-xl mb-1" />' : '') + '<div class="font-extrabold text-xs">' + (b.titulo||'') + '</div><div class="text-xs opacity-80">' + (b.texto||'') + '</div></div>').join('');
+      const banksHtml = CONFIG.banks.map(bk => '<div class="p-3 rounded-2xl border border-black/10 flex items-center justify-between gap-2 text-xs"><div><div class="font-extrabold" style="color:' + CONFIG.primary + '">' + (bk.banco||'') + '</div><div class="opacity-75">' + (bk.titular||'') + '</div><div class="font-mono text-[11px] mt-0.5">' + (bk.cuenta || bk.clabe || '') + '</div></div><button onclick="navigator.clipboard && navigator.clipboard.writeText(\\'' + (bk.clabe || bk.cuenta || '') + '\\')" class="px-3 py-1.5 rounded-xl text-white font-bold text-[11px]" style="background:' + CONFIG.primary + '">Copiar</button></div>').join('');
+      const tabsHtml = CONFIG.tabs.map(tb => '<details class="rounded-2xl border border-black/10 text-xs"><summary class="px-3 py-2 font-bold cursor-pointer">' + (tb.titulo||'') + '</summary><div class="px-3 pb-2.5 opacity-80">' + (tb.contenido||'') + '</div></details>').join('');
+      root.innerHTML = '<div style="background:linear-gradient(135deg,' + CONFIG.primary + ',' + CONFIG.accent + ')" class="p-5 text-white flex items-center gap-3">' + logoHtml + '<div><div class="font-black text-base">' + CONFIG.negocio + ' ' + (CONFIG.verified ? '✓' : '') + '</div><div class="text-xs opacity-90">' + CONFIG.giro + '</div><div class="text-[11px] opacity-80">' + CONFIG.ubicacion + '</div></div></div><div class="p-4 space-y-3">' + bannersHtml + '<div class="space-y-2">' + banksHtml + '</div>' + tabsHtml + (CONFIG.showQrInCard && CONFIG.urlQr ? '<div class="flex flex-col items-center pt-2"><div id="qr-out" class="p-2 bg-white rounded-xl border"></div><span class="text-[10px] opacity-60 mt-1">' + CONFIG.urlQr + '</span></div>' : '') + '<div class="text-center text-[10px] opacity-60 pt-2 border-t border-black/10 font-bold">PagoLocal • Powered by CompulandMx</div></div>';
+      if (CONFIG.showQrInCard && CONFIG.urlQr && window.QRCode) {
+        new QRCode(document.getElementById('qr-out'), { text: CONFIG.urlQr, width: 128, height: 128 });
+      }
+    }
+  <\/script>
+</body>
+</html>`;
+
+      triggerDownload(`${state.slug || 'tarjeta'}-pagolocal.html`, htmlDoc, 'text/html');
+      toast('Mini web HTML del cliente descargada', 'success');
+    }
+
+    function downloadStandalonePosApp() {
+      const invJson = JSON.stringify(inventory || []);
+      const posHtml = `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caja POS • ${escapeHtml(state.negocio)} — PagoLocal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen p-4">
+  <div class="max-w-4xl mx-auto space-y-4">
+    <div class="bg-slate-900 text-white rounded-3xl p-4 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <div class="text-[11px] font-bold text-emerald-400">CAJA POS INDEPENDIENTE • PAGOLOCAL</div>
+        <h1 class="text-lg font-black">${escapeHtml(state.negocio)}</h1>
+      </div>
+      <div class="text-xs font-bold bg-white/10 px-3 py-1.5 rounded-xl">Powered by CompulandMx</div>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div id="pos-catalog" class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      <div class="bg-white rounded-3xl p-4 shadow space-y-3">
+        <h2 class="font-black text-sm">Ticket de Venta</h2>
+        <div id="pos-cart" class="space-y-2 text-xs"></div>
+        <div class="border-t pt-2 flex justify-between font-black text-base">
+          <span>Total</span>
+          <span id="pos-total">$0.00</span>
+        </div>
+        <button onclick="cobrar()" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold text-xs">Cobrar e Imprimir</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const ITEMS = ${invJson};
+    let bag = [];
+    function paint() {
+      document.getElementById('pos-catalog').innerHTML = ITEMS.map((it, i) => '<button onclick="add(' + i + ')" class="bg-white p-3.5 rounded-2xl shadow text-left hover:ring-2 hover:ring-sky-500"><div class="font-extrabold text-sm">' + it.nombre + '</div><div class="text-xs text-slate-500 font-mono">' + it.codigo + '</div><div class="font-black text-emerald-700 mt-1">$' + Number(it.precio).toFixed(2) + '</div></button>').join('');
+      document.getElementById('pos-cart').innerHTML = bag.length ? bag.map((b, i) => '<div class="flex justify-between items-center bg-slate-50 p-2 rounded-xl"><span>' + b.nombre + ' x' + b.qty + '</span><span class="font-bold">$' + (b.precio * b.qty).toFixed(2) + '</span></div>').join('') : '<div class="text-slate-400">Agrega productos</div>';
+      const total = bag.reduce((s, b) => s + b.precio * b.qty, 0);
+      document.getElementById('pos-total').textContent = '$' + total.toFixed(2);
+    }
+    function add(idx) {
+      const it = ITEMS[idx];
+      const found = bag.find(x => x.id === it.id);
+      if (found) found.qty++; else bag.push({ ...it, qty: 1 });
+      paint();
+    }
+    function cobrar() {
+      if (!bag.length) return;
+      window.print();
+      bag = [];
+      paint();
+    }
+    paint();
+  <\/script>
+</body>
+</html>`;
+      triggerDownload(`pos-${state.slug || 'mostrador'}-pagolocal.html`, posHtml, 'text/html');
+      toast('App POS independiente descargada', 'success');
+    }
+
+    function triggerDownload(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    // =========================================================================
+    // RESPALDO EN NUBE (.JSON) Y EXPORTACIÓN EXCEL (.XLSX)
+    // =========================================================================
+    function exportCloudBackupJson() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        brand: 'PagoLocal • Powered by CompulandMx',
+        state,
+        clients,
+        contracts,
+        sellers,
+        inventory,
+        customers,
+        sales
+      };
+      triggerDownload(`pagolocal-respaldo-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(payload, null, 2), 'application/json');
+      toast('Respaldo .JSON descargado (súbelo a Google Drive)', 'success');
+    }
+
+    function importCloudBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.state) state = { ...getDefaultState(), ...data.state };
+          if (Array.isArray(data.clients)) clients = data.clients;
+          if (Array.isArray(data.contracts)) contracts = data.contracts;
+          if (Array.isArray(data.sellers)) sellers = data.sellers;
+          if (Array.isArray(data.inventory)) inventory = data.inventory;
+          if (Array.isArray(data.customers)) customers = data.customers;
+          if (Array.isArray(data.sales)) sales = data.sales;
+          persistAll();
+          renderApp();
+          toast('Respaldo .JSON restaurado correctamente', 'success');
+        } catch (err) {
+          toast('Archivo .JSON inválido', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function exportAllToExcel() {
+      if (!window.XLSX) {
+        toast('Librería Excel no disponible', 'error');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(clients), 'Clientes_CEO');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(contracts), 'Contratos_Vendedores');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inventory), 'Almacen_Inventario');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(customers), 'CRM_Clientes');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sales), 'Ventas_Caja');
+      XLSX.writeFile(wb, `PagoLocal_Suite_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      toast('Libro Excel (.xlsx) exportado con todas las hojas', 'success');
+    }
+
+    // =========================================================================
+    // MÓDULO 2: VENDEDOR / COLABORADOR Y TICKET DE CONTRATO
+    // =========================================================================
+    function createContractSale(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const vendedor = fd.get('vendedor') || 'Vendedor';
+      const cliente = (fd.get('cliente') || '').trim();
+      const telefono = (fd.get('telefono') || '').trim();
+      const pkgKey = fd.get('pkgKey') || 'fullSuite';
+      const comPct = Number(fd.get('comPct') || 30);
+      if (!cliente) return;
+
+      const pkgLabels = {
+        base: 'Tarjeta QR Base',
+        clientCrmWarehouse: 'Paquete Cliente (CRM + Almacén)',
+        posCorte: 'Paquete Caja POS + Corte',
+        fullSuite: 'Suite Completa (POS + CRM + Corte)'
+      };
+
+      const monto = PACKAGE_PRICES[pkgKey] || 299;
+      const comision = Number(((monto * comPct) / 100).toFixed(2));
+      const folio = 'CTR-' + Math.floor(1000 + Math.random() * 9000);
+      const fecha = new Date().toISOString().slice(0, 10);
+
+      const newContract = {
+        folio,
+        fecha,
+        vendedor,
+        cliente,
+        paquete: pkgLabels[pkgKey] || pkgKey,
+        monto,
+        comision
+      };
+
+      contracts.unshift(newContract);
+      const slug = cliente.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'negocio';
+      if (!clients.some(c => c.slug === slug)) {
+        clients.unshift({
+          id: 'cli-' + Date.now(),
+          slug,
+          negocio: cliente,
+          contacto: cliente,
+          telefono,
+          paquete: newContract.paquete,
+          rentaMensual: monto,
+          status: 'active',
+          vence: addDaysISO(30)
+        });
+      }
+
+      persistAll();
+      renderApp();
+      openContractTicketModal(newContract);
+      toast(`Contrato ${folio} generado y cliente sincronizado`, 'success');
+    }
+
+    function openContractTicketModal(c) {
+      const box = document.getElementById('ticket-printable-content');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-300 pb-2">
+          <div class="font-black text-sm">PAGOLOCAL • CONTRATO DIGITAL</div>
+          <div class="text-[11px] text-slate-500">Powered by CompulandMx</div>
+        </div>
+        <div class="flex justify-between"><span>Folio:</span><strong class="font-mono">${escapeHtml(c.folio)}</strong></div>
+        <div class="flex justify-between"><span>Fecha:</span><span>${escapeHtml(c.fecha)}</span></div>
+        <div class="flex justify-between"><span>Cliente:</span><strong>${escapeHtml(c.cliente)}</strong></div>
+        <div class="flex justify-between"><span>Vendedor:</span><span>${escapeHtml(c.vendedor)}</span></div>
+        <div class="flex justify-between"><span>Paquete:</span><strong>${escapeHtml(c.paquete)}</strong></div>
+        <div class="border-t border-dashed border-slate-300 pt-2 flex justify-between text-sm font-black">
+          <span>Total Paquete:</span>
+          <span>$${Number(c.monto).toFixed(2)} MXN</span>
+        </div>
+        <div class="flex justify-between text-[11px] text-emerald-700 font-bold">
+          <span>Comisión Vendedor:</span>
+          <span>$${Number(c.comision).toFixed(2)} MXN</span>
+        </div>
+      `;
+      document.getElementById('print-ticket-modal').classList.remove('hidden');
+    }
+
+    function closeTicketModal() {
+      document.getElementById('print-ticket-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // MÓDULO 3: CLIENTE PRINCIPAL (CRM + ALMACÉN + ESCÁNER QR/BARRAS)
+    // =========================================================================
+    let warehouseSearch = '';
+    let scannerMode = 'warehouse'; // 'warehouse' | 'pos'
+    let html5QrInstance = null;
+    let availableCameras = [];
+    let currentCameraIdx = 0;
+
+    function addInventoryItem(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nombre = (fd.get('nombre') || '').trim();
+      if (!nombre) return;
+      const codigo = (fd.get('codigo') || ('SKU-' + Date.now().toString().slice(-5))).trim();
+      const tipo = fd.get('tipo') || 'producto';
+      const precio = Number(fd.get('precio') || 0);
+      const costo = Number(fd.get('costo') || 0);
+      const stock = tipo === 'servicio' ? 99 : Number(fd.get('stock') || 0);
+      const minStock = tipo === 'servicio' ? 1 : Number(fd.get('minStock') || 3);
+
+      inventory.unshift({
+        id: 'itm-' + Date.now(),
+        codigo,
+        nombre,
+        tipo,
+        precio,
+        costo,
+        stock,
+        minStock,
+        disponible: true,
+        imgUrl: ''
+      });
+      persistAll();
+      renderApp();
+      toast(`Agregado al almacén: ${nombre}`, 'success');
+    }
+
+    async function handleInventoryItemImage(event, itemId) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const item = inventory.find(x => x.id === itemId);
+      if (!item) return;
+      try {
+        item.imgUrl = await compressImageFile(file, 480, 0.74);
+        persistAll();
+        renderApp();
+        toast('Foto de artículo guardada', 'success');
+      } catch (e) {
+        toast('No se pudo cargar la foto del artículo', 'error');
+      }
+      event.target.value = '';
+    }
+
+    function adjustStock(itemId, delta) {
+      const item = inventory.find(x => x.id === itemId);
+      if (!item) return;
+      if (item.tipo === 'servicio') {
+        item.disponible = !item.disponible;
+      } else {
+        item.stock = Math.max(0, Number(item.stock || 0) + Number(delta));
+        item.disponible = item.stock > 0;
+      }
+      persistAll();
+      renderApp();
+    }
+
+    function deleteInventoryItem(itemId) {
+      inventory = inventory.filter(x => x.id !== itemId);
+      persistAll();
+      renderApp();
+      toast('Artículo eliminado', 'info');
+    }
+
+    function openItemQrModal(itemId) {
+      const item = inventory.find(x => x.id === itemId);
+      if (!item) return;
+      document.getElementById('item-qr-title').textContent = item.nombre;
+      document.getElementById('item-qr-code-text').textContent = `CÓDIGO: ${item.codigo} • $${Number(item.precio).toFixed(2)}`;
+      const box = document.getElementById('item-qr-canvas');
+      box.innerHTML = '';
+      if (window.QRCode) {
+        new QRCode(box, { text: item.codigo, width: 160, height: 160 });
+      }
+      document.getElementById('item-qr-modal').classList.remove('hidden');
+    }
+
+    function addCrmCustomer(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const nombre = (fd.get('nombre') || '').trim();
+      if (!nombre) return;
+      customers.unshift({
+        id: 'cst-' + Date.now(),
+        nombre,
+        telefono: (fd.get('telefono') || '').trim(),
+        puntos: Number(fd.get('puntos') || 0),
+        comprasTotal: 0
+      });
+      persistAll();
+      renderApp();
+      toast(`Cliente "${nombre}" agregado al CRM`, 'success');
+    }
+
+    // --- Escáner QR y Código de Barras ---
+    function openBarcodeScanner(mode = 'warehouse') {
+      scannerMode = mode;
+      const badge = document.getElementById('scanner-mode-badge');
+      badge.textContent = mode === 'pos' ? 'Modo: Caja POS (Cobrar)' : 'Modo: Almacén (Surtir / Alta)';
+      document.getElementById('scanner-modal').classList.remove('hidden');
+      document.getElementById('scanner-status-msg').textContent = 'Iniciando lector de cámara...';
+      startCameraScanner();
+    }
+
+    async function startCameraScanner() {
+      const boxId = 'qr-reader-box';
+      const box = document.getElementById(boxId);
+      if (!box || !window.Html5Qrcode) {
+        document.getElementById('scanner-status-msg').textContent = 'Cámara no disponible en este navegador; usa foto o código manual.';
+        return;
+      }
+      try {
+        if (html5QrInstance) {
+          await html5QrInstance.stop().catch(() => {});
+          html5QrInstance.clear().catch(() => {});
+        }
+        html5QrInstance = new Html5Qrcode(boxId);
+        if (!availableCameras.length) {
+          availableCameras = await Html5Qrcode.getCameras();
+        }
+        const camConfig = availableCameras.length
+          ? availableCameras[currentCameraIdx % availableCameras.length].id
+          : { facingMode: 'environment' };
+
+        await html5QrInstance.start(
+          camConfig,
+          { fps: 10, qrbox: { width: 230, height: 150 } },
+          (decodedText) => {
+            onScannedCode(decodedText);
+          },
+          () => {}
+        );
+        document.getElementById('scanner-status-msg').textContent = 'Cámara activa: apunta al código QR o de barras.';
+      } catch (err) {
+        document.getElementById('scanner-status-msg').textContent = 'Permiso de cámara denegado o sin cámara. Usa "Escanear Foto" o escribe el código.';
+      }
+    }
+
+    function switchScannerCamera() {
+      if (availableCameras.length > 1) {
+        currentCameraIdx = (currentCameraIdx + 1) % availableCameras.length;
+        startCameraScanner();
+      } else {
+        toast('Solo se detectó una cámara disponible', 'info');
+      }
+    }
+
+    async function scanImageFile(event) {
+      const file = event.target.files?.[0];
+      if (!file || !window.Html5Qrcode) return;
+      try {
+        const tempScanner = new Html5Qrcode('qr-reader-box');
+        const result = await tempScanner.scanFile(file, true);
+        tempScanner.clear();
+        onScannedCode(result);
+      } catch (e) {
+        toast('No se detectó un código QR o de barras claro en la imagen', 'warn');
+      }
+      event.target.value = '';
+    }
+
+    function handleManualBarcodeSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('manual-barcode-input');
+      const code = (input?.value || '').trim();
+      if (!code) return;
+      input.value = '';
+      onScannedCode(code);
+    }
+
+    function onScannedCode(rawCode) {
+      const code = String(rawCode || '').trim();
+      if (!code) return;
+      closeBarcodeScanner();
+
+      const found = inventory.find(
+        it => it.codigo.toLowerCase() === code.toLowerCase() || it.nombre.toLowerCase() === code.toLowerCase()
+      );
+
+      if (scannerMode === 'pos') {
+        if (found) {
+          addToCart(found.id);
+          toast(`Agregado a Caja: ${found.nombre}`, 'success');
+        } else {
+          toast(`Código "${code}" no encontrado en almacén`, 'warn');
+        }
+        return;
+      }
+
+      // Modo Almacén
+      if (found) {
+        if (found.tipo === 'producto') {
+          found.stock = Number(found.stock || 0) + 1;
+          found.disponible = true;
+          persistAll();
+          renderApp();
+          toast(`+1 surtido en almacén: ${found.nombre} (Stock: ${found.stock})`, 'success');
+        } else {
+          found.disponible = true;
+          persistAll();
+          renderApp();
+          toast(`Servicio "${found.nombre}" marcado como Disponible`, 'success');
+        }
+      } else {
+        state.activeDept = 'client';
+        persistAll();
+        renderApp();
+        setTimeout(() => {
+          const codeField = document.getElementById('inv-code-input');
+          if (codeField) {
+            codeField.value = code;
+            codeField.focus();
+          }
+        }, 60);
+        toast(`Código nuevo "${code}" listo para dar de alta en Almacén`, 'info');
+      }
+    }
+
+    function closeBarcodeScanner() {
+      document.getElementById('scanner-modal').classList.add('hidden');
+      if (html5QrInstance) {
+        html5QrInstance.stop().catch(() => {});
+      }
+    }
+
+    // =========================================================================
+    // MÓDULO 4: CAJA POS, TICKETS DE COMPRA Y CORTE DE CAJA
+    // =========================================================================
+    function addToCart(itemId) {
+      const item = inventory.find(x => x.id === itemId);
+      if (!item) return;
+      if (!item.disponible || (item.tipo === 'producto' && Number(item.stock) <= 0)) {
+        toast('Artículo sin stock o no disponible', 'warn');
+        return;
+      }
+      const existing = cart.find(c => c.id === item.id);
+      if (existing) {
+        if (item.tipo === 'producto' && existing.qty + 1 > item.stock) {
+          toast('Stock máximo alcanzado para este producto', 'warn');
+          return;
+        }
+        existing.qty++;
+      } else {
+        cart.push({ id: item.id, nombre: item.nombre, codigo: item.codigo, precio: Number(item.precio), tipo: item.tipo, qty: 1 });
+      }
+      renderApp();
+    }
+
+    function changeCartQty(idx, delta) {
+      const entry = cart[idx];
+      if (!entry) return;
+      const item = inventory.find(x => x.id === entry.id);
+      const nextQty = entry.qty + delta;
+      if (nextQty <= 0) {
+        cart.splice(idx, 1);
+      } else if (item && item.tipo === 'producto' && nextQty > item.stock) {
+        toast('No hay más existencia en almacén', 'warn');
+        return;
+      } else {
+        entry.qty = nextQty;
+      }
+      renderApp();
+    }
+
+    function applyPosPromoCode(rawCode) {
+      const code = String(rawCode || '').trim().toUpperCase();
+      posPromoCode = code;
+      if (!code) {
+        posPromoAmount = 0;
+        renderApp();
+        return;
+      }
+      const subtotal = cart.reduce((acc, item) => acc + item.precio * item.qty, 0);
+      if (code === 'PROMO10' || code === 'PAGOLOCAL10') {
+        posPromoAmount = Number((subtotal * 0.10).toFixed(2));
+        toast(`Promoción ${code} aplicada (-10%)`, 'success');
+      } else if (code === 'COMBO50' && subtotal >= 200) {
+        posPromoAmount = 50;
+        toast('Promoción COMBO50 aplicada (-$50)', 'success');
+      } else {
+        posPromoAmount = 0;
+        toast('Código promo no válido o subtotal insuficiente', 'warn');
+      }
+      renderApp();
+    }
+
+    function updatePosLiveTotals() {
+      const subtotal = cart.reduce((acc, item) => acc + item.precio * item.qty, 0);
+      const discPctInput = document.getElementById('pos-discount-pct');
+      const cashInput = document.getElementById('pos-cash-received');
+      const totalOut = document.getElementById('pos-total-preview');
+      const changeOut = document.getElementById('pos-change-preview');
+
+      const pct = Math.max(0, Math.min(100, Number(discPctInput?.value || 0)));
+      const afterPct = subtotal * (1 - pct / 100);
+      const total = Math.max(0, afterPct - Number(posPromoAmount || 0));
+      const cash = Number(cashInput?.value || 0);
+      const change = Math.max(0, cash - total);
+
+      if (totalOut) totalOut.textContent = `$${total.toFixed(2)}`;
+      if (changeOut) changeOut.textContent = `$${change.toFixed(2)}`;
+    }
+
+    function quickRestockInPos(itemId, delta = 5) {
+      const item = inventory.find(x => x.id === itemId);
+      if (!item) return;
+      if (item.tipo === 'servicio') {
+        item.disponible = true;
+      } else {
+        item.stock = Math.max(0, Number(item.stock || 0) + delta);
+        item.disponible = item.stock > 0;
+      }
+      persistAll();
+      renderApp();
+      toast(`Almacén actualizado: ${item.nombre}`, 'success');
+    }
+
+    function checkoutPosSale(e) {
+      e.preventDefault();
+      if (!cart.length) {
+        toast('El carrito está vacío', 'warn');
+        return;
+      }
+      const fd = new FormData(e.target);
+      const paymentMethod = fd.get('paymentMethod') || 'Efectivo';
+      const customerName = fd.get('customerName') || 'Mostrador General';
+      const paymentRef = (fd.get('paymentRef') || '').trim();
+      const discountPct = Math.max(0, Math.min(100, Number(fd.get('discountPct') || 0)));
+      const cashReceived = Number(fd.get('cashReceived') || 0);
+
+      const subtotal = cart.reduce((acc, item) => acc + item.precio * item.qty, 0);
+      const discountAmt = subtotal * (discountPct / 100) + Number(posPromoAmount || 0);
+      const total = Math.max(0, subtotal - discountAmt);
+      const effectiveCash = paymentMethod === 'Efectivo' && cashReceived <= 0 ? total : cashReceived;
+      const change = paymentMethod === 'Efectivo' ? Math.max(0, effectiveCash - total) : 0;
+
+      // Descontar del almacén si es producto
+      cart.forEach(line => {
+        const invItem = inventory.find(i => i.id === line.id);
+        if (invItem && invItem.tipo === 'producto') {
+          invItem.stock = Math.max(0, Number(invItem.stock) - line.qty);
+          if (invItem.stock === 0) invItem.disponible = false;
+        }
+      });
+
+      // Actualizar CRM cliente si existe
+      const cst = customers.find(c => c.nombre === customerName);
+      if (cst) {
+        cst.comprasTotal = Number(cst.comprasTotal || 0) + total;
+        cst.puntos = Number(cst.puntos || 0) + Math.floor(total / 20);
+      }
+
+      const folio = 'VTA-' + Math.floor(10000 + Math.random() * 90000);
+      const saleRecord = {
+        folio,
+        fechaHora: new Date().toLocaleString('es-MX'),
+        cliente: customerName,
+        metodo: paymentMethod,
+        referencia: paymentRef,
+        promo: posPromoCode || '',
+        total: Number(total.toFixed(2)),
+        recibido: Number(effectiveCash.toFixed(2)),
+        cambio: Number(change.toFixed(2)),
+        items: cart.map(x => ({ nombre: x.nombre, qty: x.qty, precio: x.precio }))
+      };
+
+      sales.unshift(saleRecord);
+      cart = [];
+      posPromoCode = '';
+      posPromoAmount = 0;
+      persistAll();
+      renderApp();
+      openSaleTicketModal(saleRecord);
+      toast(`Venta ${folio} cobrada por $${total.toFixed(2)}`, 'success');
+    }
+
+    function openSaleTicketModal(sale) {
+      const box = document.getElementById('ticket-printable-content');
+      if (!box) return;
+      const rows = (sale.items || []).map(i => `
+        <div class="flex justify-between text-[11px]">
+          <span>${escapeHtml(i.nombre)} x${i.qty}</span>
+          <span class="font-mono">$${(i.precio * i.qty).toFixed(2)}</span>
+        </div>
+      `).join('');
+
+      box.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-300 pb-2">
+          <div class="font-black text-sm">${escapeHtml(state.negocio)}</div>
+          <div class="text-[11px] text-slate-500">Ticket de Venta • ${escapeHtml(sale.folio)}</div>
+          <div class="text-[10px] text-slate-400">${escapeHtml(sale.fechaHora)}</div>
+        </div>
+        <div class="text-[11px]">Cliente: <strong>${escapeHtml(sale.cliente)}</strong> • Pago: <strong>${escapeHtml(sale.metodo)}</strong></div>
+        <div class="space-y-1 border-y border-dashed border-slate-300 py-2">${rows}</div>
+        <div class="flex justify-between font-black text-sm">
+          <span>TOTAL</span>
+          <span>$${Number(sale.total).toFixed(2)}</span>
+        </div>
+        ${sale.cambio > 0 ? `<div class="flex justify-between text-xs text-emerald-700 font-bold"><span>Cambio</span><span>$${Number(sale.cambio).toFixed(2)}</span></div>` : ''}
+        <div class="flex justify-center pt-2"><div id="sale-ticket-qr" class="p-1.5 bg-white rounded-xl border"></div></div>
+        <div class="text-center text-[10px] text-slate-400 font-bold pt-1">PagoLocal • Powered by CompulandMx</div>
+      `;
+      document.getElementById('print-ticket-modal').classList.remove('hidden');
+      if (window.QRCode) {
+        new QRCode(document.getElementById('sale-ticket-qr'), { text: `${sale.folio}|${sale.total}|${state.negocio}`, width: 96, height: 96 });
+      }
+    }
+
+    function openCashCutModal() {
+      const cashTotal = sales.filter(s => s.metodo === 'Efectivo').reduce((a, b) => a + Number(b.total || 0), 0);
+      const transferTotal = sales.filter(s => s.metodo === 'Transferencia QR').reduce((a, b) => a + Number(b.total || 0), 0);
+      const cardTotal = sales.filter(s => s.metodo === 'Tarjeta').reduce((a, b) => a + Number(b.total || 0), 0);
+      const grandTotal = cashTotal + transferTotal + cardTotal;
+
+      const box = document.getElementById('ticket-printable-content');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="text-center border-b border-dashed border-slate-300 pb-2">
+          <div class="font-black text-sm">CORTE DE CAJA / TURNO</div>
+          <div class="text-xs font-bold">${escapeHtml(state.negocio)}</div>
+          <div class="text-[10px] text-slate-500">${new Date().toLocaleString('es-MX')}</div>
+        </div>
+        <div class="space-y-1.5 text-xs pt-1">
+          <div class="flex justify-between"><span>💵 Efectivo en Caja:</span><strong class="font-mono">$${cashTotal.toFixed(2)}</strong></div>
+          <div class="flex justify-between"><span>📲 Transferencia QR:</span><strong class="font-mono">$${transferTotal.toFixed(2)}</strong></div>
+          <div class="flex justify-between"><span>💳 Tarjeta:</span><strong class="font-mono">$${cardTotal.toFixed(2)}</strong></div>
+          <div class="flex justify-between"><span>🧾 Tickets Emitidos:</span><strong>${sales.length}</strong></div>
+        </div>
+        <div class="border-t border-dashed border-slate-300 pt-2 flex justify-between font-black text-sm">
+          <span>VENTA TOTAL DEL TURNO</span>
+          <span>$${grandTotal.toFixed(2)}</span>
+        </div>
+        <div class="text-center text-[10px] text-slate-400 font-bold pt-2">PagoLocal • Powered by CompulandMx</div>
+      `;
+      document.getElementById('print-ticket-modal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // RENDERIZADO COMPLETO DE LA INTERFAZ STUDIO PRO
+    // =========================================================================
+    function renderLogoSvg() {
+      return `
+        <svg viewBox="0 0 64 64" class="w-11 h-11 shrink-0 rounded-2xl shadow-md" aria-hidden="true">
+          <defs>
+            <linearGradient id="plBlue" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0284C7" />
+              <stop offset="100%" stop-color="#0052A5" />
+            </linearGradient>
+            <linearGradient id="plGreen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22C55E" />
+              <stop offset="100%" stop-color="#15803D" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="#07192F" />
+          <path d="M12 14h18a11 11 0 0 1 0 22h-8v14H12V14zm10 8v6h8a3 3 0 0 0 0-6h-8z" fill="url(#plBlue)" />
+          <path d="M36 18h10v24h10v8H36V18z" fill="url(#plGreen)" />
+          <rect x="27" y="27" width="10" height="10" rx="2" fill="#FFFFFF" />
+          <rect x="29" y="29" width="2.5" height="2.5" fill="#07192F" />
+          <rect x="32.5" y="29" width="2.5" height="2.5" fill="#07192F" />
+          <rect x="29" y="32.5" width="2.5" height="2.5" fill="#07192F" />
+          <rect x="33.5" y="33.5" width="1.5" height="1.5" fill="#16A34A" />
+        </svg>
+      `;
+    }
+
+    function renderLockScreen() {
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4">
+          <form onsubmit="unlockScreen(event)" class="studio-card max-w-sm w-full rounded-3xl p-6 text-center space-y-4">
+            <div class="flex justify-center">${renderLogoSvg()}</div>
+            <div>
+              <h1 class="text-lg font-black text-slate-900">PagoLocal • Panel Bloqueado</h1>
+              <p class="text-xs text-slate-500">Powered by CompulandMx • Ingresa tu PIN local</p>
+            </div>
+            <input id="unlock-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••" class="w-full text-center tracking-[0.5em] text-xl font-black py-3 rounded-2xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <button type="submit" class="w-full py-3 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-extrabold text-sm">Desbloquear</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderApp() {
+      const root = document.getElementById('app');
+      if (!root) return;
+
+      if (isLocked && activePin) {
+        root.innerHTML = renderLockScreen();
+        return;
+      }
+
+      const totalSalesAmount = sales.reduce((acc, s) => acc + Number(s.total || 0), 0);
+      const lowStockCount = inventory.filter(i => i.tipo === 'producto' && Number(i.stock) <= Number(i.minStock || 3)).length;
+
+      root.innerHTML = `
+        <!-- Barra Superior Ejecutiva -->
+        <header class="studio-header text-white sticky top-0 z-40 no-print">
+          <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              ${renderLogoSvg()}
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-black text-base sm:text-lg tracking-tight">PagoLocal</span>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">4 Apps Suite</span>
+                </div>
+                <p class="text-[11px] text-sky-200/80 font-medium">Powered by CompulandMx • CEO & Ecosistema</p>
+              </div>
+            </div>
+
+            <!-- Métricas rápidas en tiempo real -->
+            <div class="hidden xl:flex items-center gap-2 text-xs">
+              <div class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/10">
+                <span class="text-white/65">Clientes:</span> <strong class="text-white">${clients.length}</strong>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/10">
+                <span class="text-white/65">Ventas POS:</span> <strong class="text-emerald-300">$${totalSalesAmount.toFixed(0)}</strong>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/10">
+                <span class="text-white/65">Bajo Stock:</span> <strong class="${lowStockCount ? 'text-amber-300' : 'text-emerald-300'}">${lowStockCount}</strong>
+              </div>
+            </div>
+
+            <!-- Acciones globales -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+              <button type="button" onclick="exportCloudBackupJson()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/15" title="Descargar respaldo .JSON para Google Drive">
+                ☁️ Respaldo
+              </button>
+              <label class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold border border-white/15 cursor-pointer" title="Restaurar respaldo .JSON">
+                📥 Restaurar
+                <input type="file" accept=".json,application/json" class="hidden" onchange="importCloudBackupJson(event)" />
+              </label>
+              <button type="button" onclick="exportAllToExcel()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow">
+                📊 Excel
+              </button>
+              <button type="button" onclick="lockScreen()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-white/10" title="${activePin ? 'Bloquear pantalla' : 'Configurar PIN'}">
+                ${activePin ? '🔒 Bloquear' : '🔓 PIN'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Navegación de los 4 Departamentos -->
+          <nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-3 flex gap-2 overflow-x-auto">
+            <button type="button" onclick="setDept('ceo')" class="dept-tab px-4 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 ${state.activeDept === 'ceo' ? 'is-active' : 'bg-white/10 text-white/85 hover:bg-white/15'}">
+              👑 1. CEO • Tarjeta QR & Diseño Web
+            </button>
+            <button type="button" onclick="setDept('seller')" class="dept-tab px-4 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 ${state.activeDept === 'seller' ? 'is-active' : 'bg-white/10 text-white/85 hover:bg-white/15'}">
+              🤝 2. Vendedor • Paquetes & Contratos
+            </button>
+            <button type="button" onclick="setDept('client')" class="dept-tab px-4 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 ${state.activeDept === 'client' ? 'is-active' : 'bg-white/10 text-white/85 hover:bg-white/15'}">
+              🏢 3. Cliente • CRM, Almacén & QR/Barras
+            </button>
+            <button type="button" onclick="setDept('pos')" class="dept-tab px-4 py-2 rounded-2xl text-xs font-extrabold whitespace-nowrap flex items-center gap-1.5 ${state.activeDept === 'pos' ? 'is-active' : 'bg-white/10 text-white/85 hover:bg-white/15'}">
+              🛒 4. Caja POS • Ventas & Corte
+            </button>
+          </nav>
+        </header>
+
+        <!-- Contenido Principal por Departamento -->
+        <main class="max-w-7xl mx-auto px-3 sm:px-6 py-5 space-y-5">
+          ${state.activeDept === 'ceo' ? renderCeoDepartment() : ''}
+          ${state.activeDept === 'seller' ? renderSellerDepartment() : ''}
+          ${state.activeDept === 'client' ? renderClientDepartment() : ''}
+          ${state.activeDept === 'pos' ? renderPosDepartment() : ''}
+        </main>
+
+        <footer class="max-w-7xl mx-auto px-4 py-6 text-center text-xs text-slate-500 no-print">
+          <strong>PagoLocal • Powered by CompulandMx</strong> — Arquitectura ligera de una sola app para Netlify, Google Sites y respaldo en nube.
+        </footer>
+      `;
+
+      if (state.activeDept === 'ceo') {
+        renderLiveCardPreview();
+      }
+    }
+
+    // =========================================================================
+    // VISTA 1: CEO • DISEÑO WEB PRO, LOGO, IMÁGENES, BANCOS MX Y RENTA
+    // =========================================================================
+    function renderCeoDepartment() {
+      const th = THEMES.find(t => t.id === state.themeId) || THEMES[0];
+
+      return `
+        <!-- Subpestañas CEO -->
+        <div class="flex flex-wrap items-center justify-between gap-2 studio-card rounded-2xl p-2.5 no-print">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setCeoSubTab('design')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${state.ceoSubTab === 'design' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              🎨 Diseño Web Pro, Logo & Promos
+            </button>
+            <button type="button" onclick="setCeoSubTab('rent')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${state.ceoSubTab === 'rent' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              💼 Clientes, Renta SaaS & Sheets
+            </button>
+            <button type="button" onclick="setCeoSubTab('cloud')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold ${state.ceoSubTab === 'cloud' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
+              🌐 Netlify, Google Sites & Nube
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="applyRandomStyle()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold">
+              🎲 Estilo Aleatorio
+            </button>
+            <button type="button" onclick="downloadClientMiniWebHtml()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow">
+              ⬇️ Descargar Mini Web (.html)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Columna Izquierda: Controles del CEO -->
+          <div class="lg:col-span-7 space-y-5 no-print">
+            ${state.ceoSubTab === 'design' ? renderCeoDesignPanel(th) : ''}
+            ${state.ceoSubTab === 'rent' ? renderCeoRentPanel() : ''}
+            ${state.ceoSubTab === 'cloud' ? renderCeoCloudPanel() : ''}
+          </div>
+
+          <!-- Columna Derecha: Vista Previa en Vivo de la Mini Web -->
+          <div class="lg:col-span-5 lg:sticky lg:top-28 space-y-3">
+            <div class="studio-card rounded-3xl p-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-sky-100 text-sky-800">Vista Previa en Vivo</span>
+                  <h2 class="text-sm font-black text-slate-900 mt-0.5">${escapeHtml(state.negocio)}</h2>
+                </div>
+                <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                  <button type="button" onclick="state.previewMode='mobile';persistAll();renderApp();" class="px-2.5 py-1 rounded-lg ${state.previewMode === 'mobile' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">📱 Móvil</button>
+                  <button type="button" onclick="state.previewMode='desktop';persistAll();renderApp();" class="px-2.5 py-1 rounded-lg ${state.previewMode === 'desktop' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}">🖥️ Web</button>
+                </div>
+              </div>
+
+              <div class="bg-slate-200/70 rounded-2xl p-3 flex justify-center overflow-hidden">
+                <div id="live-card-frame" class="${state.previewMode === 'mobile' ? 'w-full max-w-[370px]' : 'w-full'} transition-all duration-200"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCeoDesignPanel() {
+      const bankOptions = MX_BANKS.map(b => `<option value="${escapeHtml(b.nombre)}">${escapeHtml(b.nombre)}</option>`).join('');
+
+      return `
+        <!-- Identidad, Logo e Imagen de Fondo -->
+        <section class="studio-card rounded-3xl p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-black text-slate-900">🖼️ Identidad, Logo e Imágenes de la Mini Web</h3>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" ${state.verified ? 'checked' : ''} onchange="state.verified=this.checked;persistAll();renderLiveCardPreview();" class="rounded text-sky-600" />
+              Insignia Verificado ✓
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre del Negocio</label>
+              <input type="text" value="${escapeHtml(state.negocio)}" oninput="state.negocio=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Slug / Enlace Corto</label>
+              <input type="text" value="${escapeHtml(state.slug)}" oninput="state.slug=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Giro / Eslogan</label>
+              <input type="text" value="${escapeHtml(state.giro)}" oninput="state.giro=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Ubicación y Horario</label>
+              <input type="text" value="${escapeHtml(state.ubicacion)}" oninput="state.ubicacion=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">WhatsApp (con código país)</label>
+              <input type="text" value="${escapeHtml(state.whatsapp)}" oninput="state.whatsapp=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">URL para Código QR</label>
+              <input type="text" value="${escapeHtml(state.urlQr)}" oninput="state.urlQr=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono" />
+            </div>
+          </div>
+
+          <!-- Carga de Logo y Fondo por Archivo o URL -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">🏷️ Logo del Negocio</span>
+                <label class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-extrabold cursor-pointer">
+                  📤 Subir Imagen
+                  <input type="file" accept="image/*" class="hidden" onchange="handleDesignImageUpload(event, 'logoUrl')" />
+                </label>
+              </div>
+              <input type="text" placeholder="O pega URL de imagen del logo..." value="${escapeHtml(state.logoUrl)}" oninput="state.logoUrl=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+              <div class="flex items-center justify-between gap-2">
+                <select onchange="state.logoShape=this.value;persistAll();renderLiveCardPreview();" class="px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white font-semibold">
+                  <option value="rounded" ${state.logoShape === 'rounded' ? 'selected' : ''}>Cuadrado Redondo</option>
+                  <option value="circle" ${state.logoShape === 'circle' ? 'selected' : ''}>Círculo</option>
+                  <option value="wide" ${state.logoShape === 'wide' ? 'selected' : ''}>Banner Horizontal</option>
+                </select>
+                ${state.logoUrl ? `<button type="button" onclick="state.logoUrl='';persistAll();renderApp();" class="text-[11px] text-rose-600 font-bold">Quitar</button>` : ''}
+              </div>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-800">🌄 Imagen de Fondo Web</span>
+                <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">
+                  📤 Subir Fondo
+                  <input type="file" accept="image/*" class="hidden" onchange="handleDesignImageUpload(event, 'bgUrl')" />
+                </label>
+              </div>
+              <input type="text" placeholder="O pega URL de fondo..." value="${escapeHtml(state.bgUrl)}" oninput="state.bgUrl=this.value;saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <label class="flex items-center gap-1 font-semibold text-slate-600 flex-1">
+                  Oscuridad
+                  <input type="range" min="10" max="85" value="${Number(state.bgOpacity ?? 45)}" oninput="state.bgOpacity=Number(this.value);saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full" />
+                </label>
+                ${state.bgUrl ? `<button type="button" onclick="state.bgUrl='';persistAll();renderApp();" class="text-rose-600 font-bold">Quitar</button>` : ''}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Herramientas Gráficas: Temas, Tipografías, Bordes, Sombras y Estilos -->
+        <section class="studio-card rounded-3xl p-5 space-y-4">
+          <h3 class="text-base font-black text-slate-900">🎛️ Estudio Gráfico de la Mini Web</h3>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tipografía</label>
+              <select onchange="state.font=this.value;persistAll();renderLiveCardPreview();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                ${FONTS.map(f => `<option value="${escapeHtml(f)}" ${state.font === f ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Estructura</label>
+              <select onchange="state.layout=this.value;persistAll();renderLiveCardPreview();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="card" ${state.layout === 'card' ? 'selected' : ''}>Tarjeta Clásica</option>
+                <option value="hero" ${state.layout === 'hero' ? 'selected' : ''}>Cabecera Hero</option>
+                <option value="bento" ${state.layout === 'bento' ? 'selected' : ''}>Bento Compacto</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Sombra</label>
+              <select onchange="state.shadow=this.value;persistAll();renderLiveCardPreview();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="soft" ${state.shadow === 'soft' ? 'selected' : ''}>Suave</option>
+                <option value="medium" ${state.shadow === 'medium' ? 'selected' : ''}>Media</option>
+                <option value="deep" ${state.shadow === 'deep' ? 'selected' : ''}>Profunda 3D</option>
+                <option value="glow" ${state.shadow === 'glow' ? 'selected' : ''}>Resplandor</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Botones y Texto</label>
+              <select onchange="state.buttonStyle=this.value;persistAll();renderLiveCardPreview();" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                <option value="solid" ${state.buttonStyle === 'solid' ? 'selected' : ''}>Botón Sólido</option>
+                <option value="outline" ${state.buttonStyle === 'outline' ? 'selected' : ''}>Botón Contorno</option>
+                <option value="soft" ${state.buttonStyle === 'soft' ? 'selected' : ''}>Botón Suave</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-1">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 flex-1 min-w-[180px]">
+              Radio de Bordes (${Number(state.radius || 24)}px)
+              <input type="range" min="8" max="40" value="${Number(state.radius || 24)}" oninput="state.radius=Number(this.value);saveJSON(STORAGE_KEYS.state,state);renderLiveCardPreview();" class="w-full" />
+            </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer">
+              <input type="checkbox" ${state.showQrInCard ? 'checked' : ''} onchange="state.showQrInCard=this.checked;persistAll();renderLiveCardPreview();" class="rounded text-sky-600" />
+              Mostrar QR en Tarjeta
+            </label>
+          </div>
+
+          <!-- 24 Paletas de Color -->
+          <div>
+            <div class="text-[11px] font-bold text-slate-600 mb-2">Paletas de Color (24 Temas)</div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 md:grid-cols-8 gap-2">
+              ${THEMES.map(t => `
+                <button type="button" onclick="state.themeId='${t.id}';persistAll();renderApp();" class="theme-swatch p-1.5 rounded-xl border border-slate-200 bg-white text-left ${state.themeId === t.id ? 'is-selected' : ''}" title="${escapeHtml(t.name)}">
+                  <div class="h-5 rounded-lg flex overflow-hidden">
+                    <span class="w-1/2 h-full" style="background:${t.primary}"></span>
+                    <span class="w-1/2 h-full" style="background:${t.accent}"></span>
+                  </div>
+                  <div class="text-[10px] font-bold text-slate-700 truncate mt-1">${escapeHtml(t.name)}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- Promocionales / Banners con Carga de Imagen -->
+        <section class="studio-card rounded-3xl p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-black text-slate-900">📣 Banners Promocionales (con Imagen)</h3>
+            <button type="button" onclick="addBannerRow()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">+ Agregar Banner</button>
+          </div>
+          <div class="space-y-3">
+            ${(state.banners || []).map((b, idx) => `
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-extrabold text-slate-700">Banner #${idx + 1}</span>
+                  <div class="flex items-center gap-2">
+                    <label class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">
+                      🖼️ Subir Foto Promo
+                      <input type="file" accept="image/*" class="hidden" onchange="handleBannerImageUpload(event, ${idx})" />
+                    </label>
+                    <button type="button" onclick="removeBannerRow(${idx})" class="text-xs text-rose-600 font-bold px-2 py-1">Eliminar</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input type="text" placeholder="Título promocional" value="${escapeHtml(b.titulo)}" oninput="updateBannerField(${idx}, 'titulo', this.value)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+                  <input type="text" placeholder="URL de imagen promocional" value="${escapeHtml(b.imgUrl || '')}" oninput="updateBannerField(${idx}, 'imgUrl', this.value)" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+                </div>
+                <input type="text" placeholder="Descripción o promoción" value="${escapeHtml(b.texto)}" oninput="updateBannerField(${idx}, 'texto', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Cuentas Bancarias MX y Pestañas Desplegables -->
+        <section class="studio-card rounded-3xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-base font-black text-slate-900">🏦 Cuentas y Métodos de Cobro (15 Bancos MX)</h3>
+            <div class="flex gap-2">
+              <select id="mx-bank-preset" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">${bankOptions}</select>
+              <button type="button" onclick="addMxBankPreset(document.getElementById('mx-bank-preset').value)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">+ Añadir Banco</button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${(state.banks || []).map((bk, idx) => `
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                <input type="text" placeholder="Banco" value="${escapeHtml(bk.banco)}" oninput="updateBankField(${idx}, 'banco', this.value)" class="sm:col-span-3 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+                <input type="text" placeholder="Titular" value="${escapeHtml(bk.titular)}" oninput="updateBankField(${idx}, 'titular', this.value)" class="sm:col-span-3 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+                <input type="text" placeholder="Cuenta / Tarjeta" value="${escapeHtml(bk.cuenta)}" oninput="updateBankField(${idx}, 'cuenta', this.value)" class="sm:col-span-2 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-mono bg-white" />
+                <input type="text" placeholder="CLABE 18 dígitos" value="${escapeHtml(bk.clabe)}" oninput="updateBankField(${idx}, 'clabe', this.value)" class="sm:col-span-3 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-mono bg-white" />
+                <button type="button" onclick="removeBankRow(${idx})" class="sm:col-span-1 text-rose-600 hover:bg-rose-50 py-1.5 rounded-xl text-xs font-extrabold">✕</button>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-black uppercase text-slate-600">Pestañas Desplegables / Información</h4>
+              <button type="button" onclick="addTabRow()" class="px-3 py-1 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Pestaña</button>
+            </div>
+            ${(state.tabs || []).map((tb, idx) => `
+              <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex gap-2">
+                  <input type="text" value="${escapeHtml(tb.titulo)}" oninput="updateTabField(${idx}, 'titulo', this.value)" class="flex-1 px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white" />
+                  <button type="button" onclick="removeTabRow(${idx})" class="text-rose-600 text-xs font-bold px-2">✕</button>
+                </div>
+                <input type="text" value="${escapeHtml(tb.contenido)}" oninput="updateTabField(${idx}, 'contenido', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCeoRentPanel() {
+      const statusBadge = {
+        active: 'bg-emerald-100 text-emerald-800',
+        expiring: 'bg-amber-100 text-amber-800',
+        suspended: 'bg-rose-100 text-rose-800'
+      };
+
+      return `
+        <section class="studio-card rounded-3xl p-5 space-y-4">
+          <h3 class="text-base font-black text-slate-900">➕ Alta Rápida de Cliente en Cartera CEO</h3>
+          <form onsubmit="addClientFromCeo(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input name="negocio" type="text" required placeholder="Nombre del negocio" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+            <input name="slug" type="text" placeholder="slug-url (opcional)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+            <input name="telefono" type="text" placeholder="WhatsApp ej. 52155..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+            <select name="paquete" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+              <option value="Tarjeta QR Base">Tarjeta QR Base ($299)</option>
+              <option value="Paquete Cliente (CRM + Almacén)">Cliente CRM + Almacén ($250 extra)</option>
+              <option value="Paquete Caja POS + Corte">Caja POS + Corte ($350 extra)</option>
+              <option value="Suite Completa (POS + CRM + Corte)">Suite Completa ($500)</option>
+            </select>
+            <input name="rentaMensual" type="number" value="299" placeholder="Renta MXN" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+            <div class="flex gap-2">
+              <input name="dias" type="number" value="30" class="w-20 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+              <button type="submit" class="flex-1 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">Guardar</button>
+            </div>
+          </form>
+
+          <!-- Control Remoto Google Sheets CSV -->
+          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+            <div class="text-xs font-extrabold text-slate-800">📡 Control Remoto por Google Sheets (CSV gratuito)</div>
+            <div class="flex gap-2">
+              <input type="text" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" value="${escapeHtml(state.sheetsCsvUrl || '')}" oninput="state.sheetsCsvUrl=this.value;saveJSON(STORAGE_KEYS.state,state);" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-mono bg-white" />
+              <button type="button" onclick="syncRentFromSheets()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Sincronizar</button>
+            </div>
+          </div>
+
+          <!-- Lista de Clientes -->
+          <div class="space-y-2">
+            ${clients.map(c => `
+              <div class="p-3 rounded-2xl border border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <strong class="text-slate-900">${escapeHtml(c.negocio)}</strong>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${statusBadge[c.status] || 'bg-slate-100 text-slate-700'}">${escapeHtml(c.status)}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500">${escapeHtml(c.paquete)} • Vence: <span class="font-mono">${escapeHtml(c.vence)}</span> • $${Number(c.rentaMensual || 0)}</div>
+                </div>
+                <div class="flex gap-1.5">
+                  <button type="button" onclick="loadClientIntoEditor('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold">Editar</button>
+                  <button type="button" onclick="renewClientRent('${c.id}', 30)" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold">+30d</button>
+                  <button type="button" onclick="toggleClientStatus('${c.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Estado</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderCeoCloudPanel() {
+      const appUrl = window.location.href;
+      return `
+        <section class="studio-card rounded-3xl p-5 space-y-4">
+          <h3 class="text-base font-black text-slate-900">🌐 Netlify, Google Sites y Respaldo en Nube</h3>
+          <div class="space-y-3 text-xs text-slate-600 leading-relaxed">
+            <div class="p-3.5 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-1">
+              <div class="font-black text-sky-950">1. Despliegue en 1 Carpeta en Netlify (Gratis)</div>
+              <p>Guarda este archivo como <strong>index.html</strong> dentro de una carpeta y súbelo a <strong>netlify.com</strong>. Todo funciona sin bases de datos de pago.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 space-y-1">
+              <div class="font-black text-emerald-950">2. Conectar de Forma Ligera desde Google Sites</div>
+              <p>En Google Sites usa <strong>Insertar → Incorporar → Por URL</strong> con tu enlace de Netlify, o abre vistas específicas en pestaña completa para mayor comodidad.</p>
+              <div class="pt-1 flex gap-2">
+                <input type="text" readonly value="${escapeHtml(appUrl)}" class="flex-1 px-2.5 py-1.5 rounded-xl bg-white border border-emerald-300 font-mono text-[11px]" />
+                <button type="button" onclick="document.execCommand('copy');toast('Enlace copiado', 'success')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-bold">Copiar</button>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="font-black text-slate-900">3. Respaldo en Nube (.JSON) para Google Drive</div>
+                <p>Exporta tu archivo .JSON y guárdalo en Google Drive para moverlo entre dispositivos.</p>
+              </div>
+              <button type="button" onclick="exportCloudBackupJson()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white font-extrabold">☁️ Descargar .JSON</button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderLiveCardPreview() {
+      const frame = document.getElementById('live-card-frame');
+      if (!frame) return;
+
+      const th = THEMES.find(t => t.id === state.themeId) || THEMES[0];
+      const rad = `${Number(state.radius || 24)}px`;
+      const shMap = {
+        soft: '0 10px 24px -12px rgba(15,23,42,0.18)',
+        medium: '0 20px 42px -16px rgba(15,23,42,0.28)',
+        deep: '0 28px 60px -18px rgba(15,23,42,0.42)',
+        glow: `0 18px 42px -12px ${th.accent}88`
+      };
+
+      const banksHtml = (state.banks || []).map(b => `
+        <div style="border-color:${th.primary}22;background:${th.card}" class="p-3 rounded-2xl border text-xs space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold" style="color:${th.primary}">${escapeHtml(b.banco || 'Banco')}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold" style="background:${th.accent}22;color:${th.accent}">${escapeHtml(b.tipo || 'Cobro')}</span>
+          </div>
+          <div class="font-semibold opacity-80">${escapeHtml(b.titular || '')}</div>
+          ${b.cuenta ? `<div class="font-mono text-[11px] opacity-75">Cuenta/Tarj: ${escapeHtml(b.cuenta)}</div>` : ''}
+          ${b.clabe ? `<div class="font-mono text-[11px] opacity-75">CLABE: ${escapeHtml(b.clabe)}</div>` : ''}
+        </div>
+      `).join('');
+
+      const bannersHtml = (state.banners || []).map(b => `
+        <div style="background:${th.accent}18;border-color:${th.accent}44" class="p-2.5 rounded-2xl border text-xs space-y-1.5 overflow-hidden">
+          ${b.imgUrl ? `<img src="${escapeHtml(b.imgUrl)}" onerror="this.style.display='none'" alt="${escapeHtml(b.titulo)}" class="w-full h-28 object-cover rounded-xl border border-black/10" />` : ''}
+          <div class="font-extrabold" style="color:${th.primary}">${escapeHtml(b.titulo)}</div>
+          <div class="text-[11px] opacity-85">${escapeHtml(b.texto)}</div>
+        </div>
+      `).join('');
+
+      const tabsHtml = (state.tabs || []).map(t => `
+        <details style="border-color:${th.primary}22;background:${th.card}" class="rounded-2xl border text-xs overflow-hidden">
+          <summary class="px-3 py-2 font-bold cursor-pointer" style="color:${th.primary}">${escapeHtml(t.titulo)}</summary>
+          <div class="px-3 pb-2.5 pt-1 opacity-80">${escapeHtml(t.contenido)}</div>
+        </details>
+      `).join('');
+
+      const logoShapeClass = state.logoShape === 'circle'
+        ? 'w-14 h-14 rounded-full object-cover'
+        : state.logoShape === 'wide'
+          ? 'h-14 w-24 rounded-xl object-cover'
+          : 'w-14 h-14 rounded-2xl object-cover';
+
+      const logoBoxHtml = state.logoUrl
+        ? `<img src="${escapeHtml(state.logoUrl)}" onerror="this.style.display='none'" alt="${escapeHtml(state.negocio)}" class="${logoShapeClass} border border-white/25 shadow-sm shrink-0 bg-white" />`
+        : `<div style="background:${th.accent}" class="w-12 h-12 rounded-2xl flex items-center justify-center text-white font-black text-lg shrink-0 shadow-sm">${escapeHtml((state.negocio || 'PL').slice(0, 2).toUpperCase())}</div>`;
+
+      const overlayAlpha = Math.min(0.85, Math.max(0.1, Number(state.bgOpacity ?? 45) / 100));
+      const bgStyle = state.bgUrl
+        ? `background-image:linear-gradient(180deg,rgba(7,25,47,${overlayAlpha}),rgba(7,25,47,${Math.min(0.92, overlayAlpha + 0.12)})),url('${escapeHtml(state.bgUrl)}');background-size:cover;background-position:center;`
+        : `background:linear-gradient(155deg,${th.primary} 0%,${th.accent} 100%);`;
+
+      frame.innerHTML = `
+        <div style="${bgStyle}font-family:'${escapeHtml(state.font || 'Inter')}',sans-serif;border-radius:${rad};box-shadow:${shMap[state.shadow || 'medium']}" class="p-3.5 sm:p-4 transition-all">
+          <div style="background:${th.card};color:${th.text};border-radius:calc(${rad} - 4px)" class="overflow-hidden border border-white/40">
+            <div style="background:linear-gradient(135deg,${th.primary},${th.accent})" class="p-4 text-white">
+              <div class="flex items-center gap-3">
+                ${logoBoxHtml}
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-black text-base leading-tight truncate">${escapeHtml(state.negocio || 'Mi Negocio')}</span>
+                    ${state.verified ? `<span class="text-[10px] font-extrabold bg-white/20 px-2 py-0.5 rounded-full">✓ Verificado</span>` : ''}
+                  </div>
+                  <div class="text-xs text-white/85 truncate">${escapeHtml(state.giro || '')}</div>
+                  <div class="text-[11px] text-white/75 truncate">📍 ${escapeHtml(state.ubicacion || '')}</div>
+                </div>
+              </div>
+            </div>
+            <div class="p-3.5 space-y-3">
+              ${bannersHtml ? `<div class="space-y-2">${bannersHtml}</div>` : ''}
+              <div class="space-y-2">${banksHtml || '<div class="text-xs opacity-60">Agrega cuentas o enlaces de cobro.</div>'}</div>
+              ${tabsHtml ? `<div class="space-y-1.5">${tabsHtml}</div>` : ''}
+              ${state.showQrInCard ? `<div class="pt-1 flex flex-col items-center"><div id="preview-qr-box" class="p-2 bg-white rounded-xl border border-slate-200"></div><span class="text-[10px] opacity-60 mt-1 font-mono truncate max-w-full">${escapeHtml(state.urlQr || '')}</span></div>` : ''}
+              <div class="pt-2 border-t border-black/10 text-center text-[10px] font-bold opacity-60">
+                PagoLocal • Powered by CompulandMx
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const qrTarget = document.getElementById('preview-qr-box');
+      if (qrTarget && state.showQrInCard && window.QRCode) {
+        qrTarget.innerHTML = '';
+        new QRCode(qrTarget, { text: state.urlQr || 'https://pagolocal.compulandmx.app', width: 112, height: 112 });
+      }
+    }
+
+    // =========================================================================
+    // VISTA 2: VENDEDOR / COLABORADOR & CONTRATOS
+    // =========================================================================
+    function renderSellerDepartment() {
+      const totalContracts = contracts.reduce((a, b) => a + Number(b.monto || 0), 0);
+      const totalCommissions = contracts.reduce((a, b) => a + Number(b.comision || 0), 0);
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-6 studio-card rounded-3xl p-5 space-y-4">
+            <h2 class="text-base font-black text-slate-900">🤝 Registrar Venta de Paquete y Ticket de Contrato</h2>
+            <form onsubmit="createContractSale(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Vendedor / Colaborador</label>
+                  <select name="vendedor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                    ${sellers.map(s => `<option value="${escapeHtml(s.nombre)}">${escapeHtml(s.nombre)} (${s.comisionPct}%)</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Comisión (%)</label>
+                  <input name="comPct" type="number" value="30" min="0" max="80" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Nombre del Cliente / Negocio</label>
+                  <input name="cliente" type="text" required placeholder="Ej. Taquería El Sol" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">WhatsApp del Cliente</label>
+                  <input name="telefono" type="text" placeholder="52155..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Paquete PagoLocal</label>
+                <select name="pkgKey" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                  <option value="base">Tarjeta QR Base — $299 MXN</option>
+                  <option value="clientCrmWarehouse">Paquete Extra Cliente (CRM + Almacén) — $250 MXN</option>
+                  <option value="posCorte">Paquete Extra Caja POS + Corte — $350 MXN</option>
+                  <option value="fullSuite" selected>Suite Completa (POS + CRM + Corte) — $500 MXN</option>
+                </select>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">
+                🧾 Generar Contrato y Alta de Cliente
+              </button>
+            </form>
+          </div>
+
+          <div class="lg:col-span-6 studio-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base font-black text-slate-900">📄 Contratos y Comisiones</h2>
+              <div class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl">
+                Ventas: $${totalSalesAmountOrContracts(totalContracts)} • Comisiones: $${totalCommissions.toFixed(0)}
+              </div>
+            </div>
+            <div class="space-y-2 max-h-[420px] overflow-y-auto">
+              ${contracts.map(c => `
+                <div class="p-3 rounded-2xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-xs">
+                  <div>
+                    <div class="font-black text-slate-900">${escapeHtml(c.folio)} • ${escapeHtml(c.cliente)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(c.paquete)} • Vendió: ${escapeHtml(c.vendedor)}</div>
+                  </div>
+                  <div class="text-right">
+                    <div class="font-black text-slate-900">$${Number(c.monto).toFixed(2)}</div>
+                    <button type="button" onclick='openContractTicketModal(${JSON.stringify(c)})' class="text-[11px] text-sky-600 font-bold hover:underline">Ver Ticket</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function totalSalesAmountOrContracts(val) {
+      return Number(val || 0).toFixed(0);
+    }
+
+    // =========================================================================
+    // VISTA 3: CLIENTE PRINCIPAL • CRM, ALMACÉN Y ESCÁNER QR / BARRAS
+    // =========================================================================
+    function renderClientDepartment() {
+      const filtered = inventory.filter(i => {
+        const q = warehouseSearch.trim().toLowerCase();
+        if (!q) return true;
+        return i.nombre.toLowerCase().includes(q) || i.codigo.toLowerCase().includes(q);
+      });
+
+      return `
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Alta de Producto / Servicio en Almacén + Escáner QR/Barras -->
+          <div class="lg:col-span-5 space-y-5">
+            <section class="studio-card rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-base font-black text-slate-900">📦 Almacén y Disponibilidad</h2>
+                <button type="button" onclick="openBarcodeScanner('warehouse')" class="px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow">
+                  📷 Escanear QR / Barras
+                </button>
+              </div>
+
+              <form onsubmit="addInventoryItem(event)" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input id="inv-code-input" name="codigo" type="text" placeholder="Código QR / Barras (SKU)" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                  <select name="tipo" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                    <option value="producto">Producto (con stock)</option>
+                    <option value="servicio">Servicio (disponibilidad)</option>
+                  </select>
+                </div>
+                <input name="nombre" type="text" required placeholder="Nombre del producto o servicio" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+                <div class="grid grid-cols-3 gap-2">
+                  <input name="precio" type="number" step="0.01" required placeholder="Precio $" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                  <input name="costo" type="number" step="0.01" placeholder="Costo $" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                  <input name="stock" type="number" value="10" placeholder="Stock" class="px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                  + Guardar en Almacén
+                </button>
+              </form>
+            </section>
+
+            <!-- CRM Clientes Frecuentes -->
+            <section class="studio-card rounded-3xl p-5 space-y-3">
+              <h3 class="text-sm font-black text-slate-900">👥 CRM de Clientes Frecuentes</h3>
+              <form onsubmit="addCrmCustomer(event)" class="flex gap-2">
+                <input name="nombre" type="text" required placeholder="Nombre del cliente" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <input name="telefono" type="text" placeholder="Teléfono" class="w-28 px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono" />
+                <button type="submit" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">+</button>
+              </form>
+              <div class="space-y-1.5 max-h-48 overflow-y-auto">
+                ${customers.map(c => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                    <div>
+                      <strong class="text-slate-900">${escapeHtml(c.nombre)}</strong>
+                      <div class="text-[10px] text-slate-500">${escapeHtml(c.telefono || 'Sin teléfono')} • Pts: ${Number(c.puntos || 0)}</div>
+                    </div>
+                    <span class="font-mono font-bold text-emerald-700">$${Number(c.comprasTotal || 0).toFixed(0)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          </div>
+
+          <!-- Inventario con Escáner, Foto, QR por Artículo y Ajuste de Stock -->
+          <div class="lg:col-span-7 studio-card rounded-3xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-black text-slate-900">📋 Existencias y Disponibilidad (${filtered.length})</h3>
+              <input type="text" placeholder="Buscar por código QR/barras o nombre..." value="${escapeHtml(warehouseSearch)}" oninput="warehouseSearch=this.value;renderApp();" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-full sm:w-64" />
+            </div>
+
+            <div class="space-y-2.5 max-h-[560px] overflow-y-auto">
+              ${filtered.map(it => {
+                const isLow = it.tipo === 'producto' && Number(it.stock) <= Number(it.minStock || 3);
+                return `
+                  <div class="p-3 rounded-2xl border ${isLow ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-white'} flex flex-wrap items-center justify-between gap-3 text-xs">
+                    <div class="flex items-center gap-3 min-w-0">
+                      ${it.imgUrl
+                        ? `<img src="${escapeHtml(it.imgUrl)}" class="w-11 h-11 rounded-xl object-cover shrink-0 border" />`
+                        : `<div class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center font-black text-slate-500 shrink-0">${it.tipo === 'servicio' ? '🛠️' : '📦'}</div>`
+                      }
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-slate-900 truncate">${escapeHtml(it.nombre)}</div>
+                        <div class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(it.codigo)} • $${Number(it.precio).toFixed(2)}</div>
+                        <div class="text-[11px] font-bold mt-0.5 ${it.tipo === 'servicio' ? (it.disponible ? 'text-emerald-700' : 'text-rose-600') : (isLow ? 'text-amber-700' : 'text-slate-700')}">
+                          ${it.tipo === 'servicio' ? (it.disponible ? '● Servicio Disponible' : '○ No Disponible') : `Stock: ${it.stock} uds`}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${it.tipo === 'producto'
+                        ? `<button type="button" onclick="adjustStock('${it.id}', -1)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-black">-</button>
+                           <button type="button" onclick="adjustStock('${it.id}', 1)" class="w-7 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-black">+</button>`
+                        : `<button type="button" onclick="adjustStock('${it.id}', 0)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold">Alternar</button>`
+                      }
+                      <button type="button" onclick="openItemQrModal('${it.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 font-bold">🏷️ QR</button>
+                      <label class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+                        📷
+                        <input type="file" accept="image/*" class="hidden" onchange="handleInventoryItemImage(event, '${it.id}')" />
+                      </label>
+                      <button type="button" onclick="deleteInventoryItem('${it.id}')" class="px-2 py-1.5 rounded-lg text-rose-600 hover:bg-rose-50 font-bold">✕</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // VISTA 4: CAJA POS, TICKETS DE COMPRA Y CORTE DE CAJA
+    // =========================================================================
+    function renderPosDepartment() {
+      const subtotal = cart.reduce((acc, item) => acc + item.precio * item.qty, 0);
+      const totalSales = sales.reduce((acc, s) => acc + Number(s.total || 0), 0);
+      const cashSales = sales.filter(s => s.metodo === 'Efectivo').reduce((acc, s) => acc + Number(s.total || 0), 0);
+      const qrSales = sales.filter(s => s.metodo !== 'Efectivo').reduce((acc, s) => acc + Number(s.total || 0), 0);
+
+      const catalogItems = inventory.filter(it => {
+        const q = posSearch.trim().toLowerCase();
+        if (!q) return true;
+        return it.nombre.toLowerCase().includes(q) || it.codigo.toLowerCase().includes(q);
+      });
+
+      return `
+        <!-- Cabecera Operativa de Caja POS -->
+        <div class="studio-card rounded-3xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Mostrador Activo</span>
+              <h2 class="text-base sm:text-lg font-black text-slate-900 mt-0.5">🛒 Caja POS, Cobros, Almacén y Promocionales</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openBarcodeScanner('pos')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold shadow">
+                📷 Escanear QR / Barras
+              </button>
+              <button type="button" onclick="openCashCutModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow">
+                🧾 Corte de Caja
+              </button>
+              <button type="button" onclick="downloadStandalonePosApp()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow">
+                ⬇️ App POS Cliente
+              </button>
+            </div>
+          </div>
+
+          <!-- KPIs Rápidos de Caja -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Venta del Turno</div>
+              <div class="text-base font-black text-slate-900 mt-0.5">$${totalSales.toFixed(2)}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+              <div class="text-[10px] font-bold uppercase text-emerald-700">💵 Efectivo</div>
+              <div class="text-base font-black text-emerald-900 mt-0.5">$${cashSales.toFixed(2)}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-sky-50/70 border border-sky-200">
+              <div class="text-[10px] font-bold uppercase text-sky-700">📲 QR / Tarjeta</div>
+              <div class="text-base font-black text-sky-900 mt-0.5">$${qrSales.toFixed(2)}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-amber-50/70 border border-amber-200">
+              <div class="text-[10px] font-bold uppercase text-amber-800">🧾 Tickets</div>
+              <div class="text-base font-black text-amber-950 mt-0.5">${sales.length}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <!-- Catálogo + Control Rápido de Almacén -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="studio-card rounded-3xl p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-black text-slate-900">Catálogo de Venta</h3>
+                <input type="text" placeholder="Buscar producto, servicio o código..." value="${escapeHtml(posSearch)}" oninput="posSearch=this.value;renderApp();" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-full sm:w-60 bg-white" />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${catalogItems.map(it => {
+                  const unavailable = !it.disponible || (it.tipo === 'producto' && Number(it.stock) <= 0);
+                  return `
+                    <div class="p-3.5 rounded-2xl border flex flex-col justify-between gap-2 transition ${unavailable ? 'bg-slate-100 border-slate-200 opacity-70' : 'bg-white border-slate-200 hover:border-sky-400 hover:shadow-sm'}">
+                      <button type="button" ${unavailable ? 'disabled' : ''} onclick="addToCart('${it.id}')" class="text-left ${unavailable ? 'cursor-not-allowed' : ''}">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-mono text-slate-400">${escapeHtml(it.codigo)}</span>
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${it.tipo === 'servicio' ? 'bg-purple-100 text-purple-800' : (Number(it.stock) <= Number(it.minStock || 3) ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800')}">
+                            ${it.tipo === 'servicio' ? (it.disponible ? 'Servicio Activo' : 'No Disp.') : `Stock: ${it.stock}`}
+                          </span>
+                        </div>
+                        <div class="font-extrabold text-sm text-slate-900 mt-1">${escapeHtml(it.nombre)}</div>
+                        <div class="font-black text-emerald-700 text-sm mt-1">$${Number(it.precio).toFixed(2)}</div>
+                      </button>
+
+                      <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                        <span class="text-slate-500 font-semibold">${it.tipo === 'servicio' ? 'Disponibilidad' : 'Almacén rápido'}</span>
+                        <button type="button" onclick="quickRestockInPos('${it.id}', 5)" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold">
+                          ${it.tipo === 'servicio' ? 'Activar' : '+5 Surtir'}
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- Promocionales Activos de la Mini Web -->
+            ${(state.banners && state.banners.length) ? `
+              <div class="studio-card rounded-3xl p-4 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-xs font-black uppercase text-slate-700">📣 Promocionales de la Mini Web</h4>
+                  <span class="text-[10px] font-bold text-slate-400">Códigos demo: PROMO10 • COMBO50</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${state.banners.map(b => `
+                    <div class="p-3 rounded-2xl bg-sky-50/70 border border-sky-200 flex items-center gap-2.5 text-xs">
+                      ${b.imgUrl ? `<img src="${escapeHtml(b.imgUrl)}" class="w-12 h-12 rounded-xl object-cover shrink-0" />` : ''}
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-slate-900 truncate">${escapeHtml(b.titulo)}</div>
+                        <div class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(b.texto)}</div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Carrito, Promocionales, Cobro y Corte -->
+          <div class="lg:col-span-5 studio-card rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-black text-slate-900">Ticket y Cobro</h3>
+              ${cart.length ? `<button type="button" onclick="cart=[];posPromoCode='';posPromoAmount=0;renderApp();" class="text-[11px] text-rose-600 font-bold hover:underline">Limpiar</button>` : ''}
+            </div>
+
+            <div class="space-y-2 max-h-52 overflow-y-auto">
+              ${cart.length ? cart.map((c, idx) => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="font-extrabold text-slate-900 truncate">${escapeHtml(c.nombre)}</div>
+                    <div class="text-[11px] text-slate-500 font-mono">$${c.precio.toFixed(2)} c/u • <strong>$${(c.precio * c.qty).toFixed(2)}</strong></div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="changeCartQty(${idx}, -1)" class="w-6 h-6 rounded-lg bg-slate-200 font-black">-</button>
+                    <span class="font-mono font-bold px-1">${c.qty}</span>
+                    <button type="button" onclick="changeCartQty(${idx}, 1)" class="w-6 h-6 rounded-lg bg-sky-100 text-sky-800 font-black">+</button>
+                  </div>
+                </div>
+              `).join('') : '<div class="text-xs text-slate-400 py-5 text-center border border-dashed border-slate-200 rounded-2xl">Selecciona artículos del catálogo o escanea un código QR/barras.</div>'}
+            </div>
+
+            <!-- Cupón / Promocional -->
+            <div class="flex gap-2">
+              <input type="text" placeholder="Código promo (ej. PROMO10, COMBO50)" value="${escapeHtml(posPromoCode)}" onkeydown="if(event.key==='Enter'){event.preventDefault();applyPosPromoCode(this.value);}" onchange="applyPosPromoCode(this.value)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono uppercase bg-white" />
+              <button type="button" onclick="applyPosPromoCode('PROMO10')" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold">-10%</button>
+            </div>
+
+            <form onsubmit="checkoutPosSale(event)" class="space-y-3 border-t border-slate-100 pt-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Cliente CRM</label>
+                  <select name="customerName" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                    ${customers.map(c => `<option value="${escapeHtml(c.nombre)}">${escapeHtml(c.nombre)}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Método de Pago</label>
+                  <select name="paymentMethod" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                    <option value="Efectivo">💵 Efectivo</option>
+                    <option value="Transferencia QR">📲 Transferencia QR</option>
+                    <option value="Tarjeta">💳 Tarjeta</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Desc. %</label>
+                  <input id="pos-discount-pct" name="discountPct" type="number" min="0" max="100" value="0" oninput="updatePosLiveTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Recibido $</label>
+                  <input id="pos-cash-received" name="cashReceived" type="number" step="0.01" placeholder="0.00" oninput="updatePosLiveTotals()" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Folio / Ref.</label>
+                  <input name="paymentRef" type="text" placeholder="Opcional" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white" />
+                </div>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-slate-900 text-white space-y-1">
+                <div class="flex items-center justify-between text-xs text-slate-300">
+                  <span>Subtotal</span>
+                  <span class="font-mono">$${subtotal.toFixed(2)}</span>
+                </div>
+                ${posPromoAmount > 0 ? `
+                  <div class="flex items-center justify-between text-xs text-amber-300">
+                    <span>Promo (${escapeHtml(posPromoCode)})</span>
+                    <span class="font-mono">-$${Number(posPromoAmount).toFixed(2)}</span>
+                  </div>
+                ` : ''}
+                <div class="flex items-center justify-between text-base font-black pt-1 border-t border-white/10">
+                  <span>TOTAL A COBRAR</span>
+                  <span id="pos-total-preview" class="text-emerald-400 font-mono">$${Math.max(0, subtotal - Number(posPromoAmount || 0)).toFixed(2)}</span>
+                </div>
+                <div class="flex items-center justify-between text-xs text-sky-300">
+                  <span>Cambio</span>
+                  <span id="pos-change-preview" class="font-mono font-bold">$0.00</span>
+                </div>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-lg">
+                ✅ Cobrar, Descontar Almacén y Emitir Ticket
+              </button>
+            </form>
+
+            <!-- Historial de Ventas del Turno -->
+            <div class="border-t border-slate-100 pt-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-black uppercase text-slate-500">Tickets del Turno (${sales.length})</span>
+                <button type="button" onclick="openCashCutModal()" class="text-[11px] font-extrabold text-sky-700 hover:underline">Ver Corte</button>
+              </div>
+              <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                ${sales.map(s => `
+                  <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+                    <div>
+                      <strong class="font-mono">${escapeHtml(s.folio)}</strong> • <span class="text-slate-600">${escapeHtml(s.metodo)}</span>
+                    </div>
+                    <button type="button" onclick='openSaleTicketModal(${JSON.stringify(s)})' class="font-black text-emerald-700 hover:underline">$${Number(s.total).toFixed(2)}</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Arranque inicial limpio
+    window.addEventListener('DOMContentLoaded', () => {
+      renderApp();
+    });
+  </script>
+</body>
+</html>
